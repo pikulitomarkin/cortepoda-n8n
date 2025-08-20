@@ -1,6 +1,6 @@
 {
-  "name": "corte-matos-app",
-  "version": "1.0.0",
+  "name": "cm-corte-vegetacao",
+  "version": "2.1.0",
   "main": "index.js",
   "scripts": {
     "start": "expo start",
@@ -10,23 +10,27 @@
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.1.2",
+    "@react-native-community/cli-platform-android": "^19.1.1",
     "@react-native-community/netinfo": "^11.4.1",
     "expo": "~53.0.0",
-    "expo-document-picker": "~12.0.2",
-    "expo-file-system": "~17.0.1",
-    "expo-image-picker": "~15.0.7",
-    "expo-location": "~17.0.1",
-    "expo-notifications": "~0.29.13",
+    "expo-document-picker": "~13.1.6",
+    "expo-file-system": "~18.1.11",
+    "expo-image-picker": "~16.1.4",
+    "expo-linear-gradient": "~14.1.5",
+    "expo-location": "~18.1.6",
+    "expo-notifications": "~0.31.4",
+    "expo-print": "~14.1.4",
+    "expo-sharing": "~13.1.5",
     "expo-status-bar": "~2.2.3",
+    "expo-updates": "~0.28.17",
     "react": "19.0.0",
     "react-native": "0.79.5",
-    "ws": "^8.18.0",
-    "expo-linear-gradient": "~14.1.5",
-    "expo-print": "~14.1.4",
-    "expo-sharing": "~13.1.5"
+    "sharp": "^0.34.3",
+    "ws": "^8.18.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.20.0"
+    "@babel/core": "^7.20.0",
+    "@react-native-community/cli": "^19.1.1"
   },
   "private": true
 }

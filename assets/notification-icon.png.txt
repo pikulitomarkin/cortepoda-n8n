@@ -1,0 +1,32 @@
+# 🔔 NOTIFICATION ICON - CM CORTE DE VEGETAÇÃO
+
+## 📱 notification-icon.png (96x96)
+
+**INSTRUÇÕES PARA CRIAÇÃO:**
+- Base: Logo CM simplificado
+- Tamanho: 96x96 pixels
+- Estilo: Apenas o símbolo CM em branco
+- Fundo: Transparente
+- Formato: PNG com canal alpha
+- Uso: Ícone de notificação na barra de status
+
+**ESPECIFICAÇÕES TÉCNICAS:**
+- Resolução: 96x96px (xxxhdpi)
+- Cores: Branco (#FFFFFF) ou cinza claro (#F5F5F5)
+- Fundo: Transparente
+- Bordas: Suaves, sem serrilhado
+- Estilo: Minimalista, alta legibilidade
+
+**VARIAÇÕES NECESSÁRIAS:**
+- `notification-icon.png` (96x96) - Principal
+- Pode ser o mesmo arquivo usado para diferentes densidades
+
+**CONTEXTO DE USO:**
+- Barra de notificação Android
+- Status bar quando app está em background
+- Listagem de notificações do sistema
+
+---
+**Projeto**: CM Corte de Vegetação v2.1  
+**Funcionalidade**: Sistema de notificações push  
+**Data**: 19 de agosto de 2025

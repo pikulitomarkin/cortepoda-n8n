@@ -1,0 +1,27 @@
+{
+  "name": "CM Corte de Vegetação",
+  "description": "Ícones gerados automaticamente",
+  "generated": "2025-08-20T00:34:03.719Z",
+  "colors": {
+    "verde": "#2E7D32",
+    "bege": "#F5F5DC",
+    "branco": "#FFFFFF"
+  },
+  "icons": {
+    "generated": true,
+    "source": "CM Logo fornecido pelo usuário",
+    "formats": [
+      "PNG"
+    ],
+    "sizes": [
+      48,
+      72,
+      96,
+      144,
+      192,
+      32,
+      256,
+      1024
+    ]
+  }
+}

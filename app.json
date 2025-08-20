@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "Corte de Matos",
+    "name": "CM Corte de Vegetação",
     "slug": "corte-poda",
-    "version": "1.0.0",
+    "version": "2.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -10,6 +10,12 @@
       "image": "./assets/splash.png",
       "resizeMode": "contain",
       "backgroundColor": "#2E7D32"
+    },
+    "notification": {
+      "icon": "./assets/notification-icon.png",
+      "color": "#2E7D32",
+      "androidMode": "default",
+      "androidCollapsedTitle": "CM Corte de Vegetação"
     },
     "assetBundlePatterns": [
       "**/*"
@@ -23,10 +29,26 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2E7D32"
       },
-      "package": "com.exemplo.cortepoda"
+      "package": "com.exemplo.cortepoda",
+      "minSdkVersion": 21,
+      "permissions": [
+        "RECEIVE_BOOT_COMPLETED",
+        "VIBRATE",
+        "WAKE_LOCK"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#2E7D32",
+          "defaultChannel": "default"
+        }
+      ]
+    ]
   }
 }

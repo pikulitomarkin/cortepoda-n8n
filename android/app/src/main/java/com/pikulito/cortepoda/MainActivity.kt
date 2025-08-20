@@ -1,4 +1,4 @@
-package com.managematos.cortepoda
+package com.pikulito.cortepoda
 
 import android.os.Build
 import android.os.Bundle

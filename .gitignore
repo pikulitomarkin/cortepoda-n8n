@@ -11,6 +11,22 @@ dist/
 build/
 .expo/
 TempProject/
+android/app/build/
+android/build/
+android/.gradle/
+android/app/src/main/assets/
+android/app/src/main/res/drawable-*/
+android/app/src/main/res/mipmap-*/
+*.apk
+*.aab
+*.dex
+
+# Generated APK files
+CM-Corte-*.apk
+app-release.apk
+app-debug.apk
+output-metadata.json
+baselineProfiles/
 
 # Environment variables
 .env
@@ -151,4 +167,13 @@ test-workflow-syntax.yml
 !app.config.js
 !babel.config.js
 !eas.json
-!exemplo-planilha.csv
+# Scripts de build temporários e gerados automaticamente
+gerar-icones-cm.js
+gerar-icones-cm.py
+criar-icones-cm.js
+temp-icon.svg
+sharp-*.log
+
+# Arquivos de configuração temporária
+gradle-8.3-bin.zip
+jdk17.msi

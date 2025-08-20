@@ -1,4 +1,15 @@
-# Placeholder para splash.png
-# Esta é uma imagem placeholder de 1284x2778 pixels
-# Substitua por uma tela de carregamento com o logo do app
-# Fundo verde (#2e7d32) com logo centralizado
+ASSET: splash.png
+DESCRIÇÃO: Tela de abertura (1284x2778)
+
+INSTRUÇÕES PARA CRIAÇÃO:
+🚀 Esta será a tela de abertura do aplicativo
+🌿 Logo CM centralizado com fundo verde
+📏 Tamanho: 1284x2778 pixels (iPhone 12 Pro Max)
+🎨 Fundo gradiente verde com logo CM no centro
+
+BASEADO EM: Logo CM fornecido pelo usuário
+DATA DE CRIAÇÃO: 19/08/2025
+PROJETO: Sistema de Controle de Corte de Matos v2.0
+
+NOTA: Este arquivo contém as especificações para criar o asset real.
+Para implementar, use a imagem CM fornecida como base e siga as dimensões especificadas.

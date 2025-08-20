@@ -1,3 +1,15 @@
-# Placeholder para favicon.png
-# Esta é uma imagem placeholder de 48x48 pixels
-# Favicon para versão web do app
+ASSET: favicon.png
+DESCRIÇÃO: Favicon para web (32x32)
+
+INSTRUÇÕES PARA CRIAÇÃO:
+🌐 Favicon para versão web
+🌿 Logo CM reduzido
+📏 Tamanho: 32x32 pixels
+🎨 Logo CM simplificado para tamanho pequeno
+
+BASEADO EM: Logo CM fornecido pelo usuário
+DATA DE CRIAÇÃO: 19/08/2025
+PROJETO: Sistema de Controle de Corte de Matos v2.0
+
+NOTA: Este arquivo contém as especificações para criar o asset real.
+Para implementar, use a imagem CM fornecida como base e siga as dimensões especificadas.

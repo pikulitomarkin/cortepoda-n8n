@@ -21,6 +21,16 @@ import * as FileSystem from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { LinearGradient } from 'expo-linear-gradient';
+import * as Notifications from 'expo-notifications';
+
+// Configuração das notificações
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+  }),
+});
 
 // Ignorar avisos específicos para SDK 29
 // Configuração silenciosa - removido LogBox por compatibilidade com Hermes
@@ -68,8 +78,29 @@ export default function App() {
   // Estado para importação de Excel
   const [importando, setImportando] = useState(false);
 
+  // Estado para notificações push
+  const [expoPushToken, setExpoPushToken] = useState('');
+  const [notificacoesAtivas, setNotificacoesAtivas] = useState(true);
+  const [notificationListener, setNotificationListener] = useState(null);
+  const [responseListener, setResponseListener] = useState(null);
+
   useEffect(() => {
     verificarLogin();
+  }, []);
+
+  // Configurar notificações push
+  useEffect(() => {
+    configurarNotificacoesPush();
+    
+    // Cleanup dos listeners
+    return () => {
+      if (notificationListener) {
+        Notifications.removeNotificationSubscription(notificationListener);
+      }
+      if (responseListener) {
+        Notifications.removeNotificationSubscription(responseListener);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -88,6 +119,21 @@ export default function App() {
     // Em um app real, usaria NetInfo para monitorar conectividade
     setConectado(true);
   }, []);
+
+  // Verificar vãos urgentes periodicamente
+  useEffect(() => {
+    if (!logado || !notificacoesAtivas) return;
+    
+    // Verificar imediatamente
+    verificarVaosUrgentes();
+    
+    // Verificar a cada 4 horas
+    const intervalo = setInterval(() => {
+      verificarVaosUrgentes();
+    }, 4 * 60 * 60 * 1000); // 4 horas
+    
+    return () => clearInterval(intervalo);
+  }, [matos, logado, notificacoesAtivas]);
 
   // Verificar se todos os componentes estão inicializados
   useEffect(() => {
@@ -160,6 +206,110 @@ export default function App() {
     };
   }, [logado, conectado, matos]);
 
+  // ===== FUNÇÕES DE NOTIFICAÇÕES PUSH =====
+  
+  // Configurar notificações push
+  const configurarNotificacoesPush = async () => {
+    try {
+      // Solicitar permissões
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      let finalStatus = existingStatus;
+      
+      if (existingStatus !== 'granted') {
+        const { status } = await Notifications.requestPermissionsAsync();
+        finalStatus = status;
+      }
+      
+      if (finalStatus !== 'granted') {
+        Alert.alert(
+          'Permissão Negada',
+          'Para receber notificações sobre vãos urgentes, é necessário permitir o envio de notificações.'
+        );
+        setNotificacoesAtivas(false);
+        return;
+      }
+      
+      // Obter token do Expo Push
+      const token = (await Notifications.getExpoPushTokenAsync()).data;
+      setExpoPushToken(token);
+      console.log('🔔 Token de notificação:', token);
+      
+      // Configurar canal de notificação para Android
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync('default', {
+          name: 'CM Corte de Vegetação',
+          importance: Notifications.AndroidImportance.MAX,
+          vibrationPattern: [0, 250, 250, 250],
+          lightColor: '#2E7D32',
+        });
+      }
+      
+      // Configurar listeners
+      const notificationListener = Notifications.addNotificationReceivedListener(notification => {
+        console.log('🔔 Notificação recebida:', notification);
+      });
+      
+      const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
+        console.log('🔔 Resposta da notificação:', response);
+        // Aqui pode navegar para tela específica baseado na notificação
+      });
+      
+      setNotificationListener(notificationListener);
+      setResponseListener(responseListener);
+      
+    } catch (error) {
+      console.error('❌ Erro ao configurar notificações:', error);
+      setNotificacoesAtivas(false);
+    }
+  };
+  
+  // Enviar notificação local
+  const enviarNotificacaoLocal = async (titulo, corpo, dados = {}) => {
+    if (!notificacoesAtivas) return;
+    
+    try {
+      await Notifications.scheduleNotificationAsync({
+        content: {
+          title: titulo,
+          body: corpo,
+          data: dados,
+          sound: true,
+          priority: Notifications.AndroidNotificationPriority.HIGH,
+        },
+        trigger: null, // Imediata
+      });
+    } catch (error) {
+      console.error('❌ Erro ao enviar notificação:', error);
+    }
+  };
+  
+  // Notificar sobre vãos urgentes
+  const verificarVaosUrgentes = async () => {
+    if (!notificacoesAtivas || !matos.length) return;
+    
+    const hoje = new Date();
+    const vaosUrgentes = matos.filter(vao => {
+      if (vao.status === 'concluido') return false;
+      
+      const dataNecessidade = new Date(vao.dataNecessidade);
+      const diasRestantes = Math.ceil((dataNecessidade - hoje) / (1000 * 60 * 60 * 24));
+      
+      return diasRestantes <= 3 && diasRestantes >= 0; // Próximos 3 dias
+    });
+    
+    if (vaosUrgentes.length > 0) {
+      const titulo = `⚠️ ${vaosUrgentes.length} Vão(s) Urgente(s)`;
+      const corpo = vaosUrgentes.length === 1 
+        ? `"${vaosUrgentes[0].descricao}" vence em breve!`
+        : `${vaosUrgentes.length} vãos precisam de atenção urgente.`;
+        
+      await enviarNotificacaoLocal(titulo, corpo, { 
+        tipo: 'urgente',
+        vaos: vaosUrgentes.length 
+      });
+    }
+  };
+
   // Verificar login existente
   const verificarLogin = async () => {
     try {
@@ -170,6 +320,13 @@ export default function App() {
         setLogado(true);
         carregarDados();
       }
+      
+      // Carregar preferência de notificações
+      const notifSalva = await AsyncStorage.getItem('notificacoesAtivas');
+      if (notifSalva !== null) {
+        setNotificacoesAtivas(JSON.parse(notifSalva));
+      }
+      
     } catch (erro) {
       console.log('Erro ao verificar login:', erro);
     } finally {
@@ -311,10 +468,36 @@ export default function App() {
         dataConclusao: null,
         atualizadoPor: null
       }));
+
+      // ✨ NOVA FUNCIONALIDADE: Ordenar vãos por prioridade de data de vencimento
+      novosVaos.sort((a, b) => {
+        const dataA = new Date(a.dataNecessidade);
+        const dataB = new Date(b.dataNecessidade);
+        
+        // Verificar datas válidas
+        if (isNaN(dataA.getTime()) && isNaN(dataB.getTime())) return 0;
+        if (isNaN(dataA.getTime())) return 1; // Datas inválidas vão para o final
+        if (isNaN(dataB.getTime())) return -1;
+        
+        // Ordenar por data de vencimento (mais urgente primeiro)
+        return dataA.getTime() - dataB.getTime();
+      });
       
       // Atualizar a lista
       setMatos(novosVaos);
       salvarDados(novosVaos);
+      
+      // Notificação sobre importação
+      if (notificacoesAtivas) {
+        await enviarNotificacaoLocal(
+          '📊 Importação Concluída',
+          `${novosVaos.length} vãos foram importados e organizados por prioridade`,
+          {
+            tipo: 'importacao',
+            quantidade: novosVaos.length
+          }
+        );
+      }
       
       Alert.alert(
         'Importação Concluída', 
@@ -598,6 +781,7 @@ export default function App() {
   };
   
   const alterarStatus = (id, novoStatus) => {
+    const vaoAlterado = matos.find(vao => vao.id === id);
     const novosVaos = matos.map(vao => {
       if (vao.id === id) {
         const agora = new Date();
@@ -620,6 +804,30 @@ export default function App() {
       }
       return vao;
     });
+    
+    // Enviar notificação sobre mudança de status
+    if (vaoAlterado && notificacoesAtivas) {
+      let titulo, corpo;
+      switch (novoStatus) {
+        case 'iniciado':
+          titulo = '🚀 Vão Iniciado';
+          corpo = `Trabalho iniciado em "${vaoAlterado.descricao}"`;
+          break;
+        case 'concluido':
+          titulo = '✅ Vão Concluído';
+          corpo = `"${vaoAlterado.descricao}" foi finalizado com sucesso!`;
+          break;
+        default:
+          titulo = '📋 Status Atualizado';
+          corpo = `"${vaoAlterado.descricao}" - Status: ${novoStatus}`;
+      }
+      
+      enviarNotificacaoLocal(titulo, corpo, {
+        tipo: 'status_alterado',
+        vaoId: id,
+        novoStatus: novoStatus
+      });
+    }
     
     setMatos(novosVaos);
     salvarDados(novosVaos);
@@ -718,6 +926,37 @@ export default function App() {
     } catch (error) {
       console.log('Erro ao formatar data:', dataString, error);
       return 'Data inválida';
+    }
+  };
+
+  // Alternar estado das notificações
+  const toggleNotificacoes = async () => {
+    try {
+      const novoEstado = !notificacoesAtivas;
+      
+      // Salvar preferência
+      await AsyncStorage.setItem('notificacoesAtivas', JSON.stringify(novoEstado));
+      
+      if (novoEstado) {
+        // Reconfigurar notificações se ativadas
+        await configurarNotificacoesPush();
+        await enviarNotificacaoLocal(
+          '🔔 Notificações Ativadas',
+          'Você receberá alertas sobre vãos urgentes e atualizações importantes.'
+        );
+      }
+      
+      // Atualizar estado apenas após sucesso
+      setNotificacoesAtivas(novoEstado);
+      
+      Alert.alert(
+        'Configuração Atualizada',
+        `Notificações ${novoEstado ? 'ativadas' : 'desativadas'} com sucesso.`
+      );
+      
+    } catch (error) {
+      console.error('Erro ao alterar notificações:', error);
+      Alert.alert('Erro', 'Não foi possível alterar as configurações de notificação.');
     }
   };
 
@@ -832,23 +1071,23 @@ export default function App() {
                   </LinearGradient>
                 </TouchableOpacity>
                 
-                {/* Informações de acesso */}
+                {/* Informações de acesso - SEM SENHAS */}
                 <View style={styles.loginInfoSection}>
                   <View style={styles.divider}>
                     <View style={styles.dividerLine} />
-                    <Text style={styles.dividerText}>Credenciais de Acesso</Text>
+                    <Text style={styles.dividerText}>Tipos de Acesso</Text>
                     <View style={styles.dividerLine} />
                   </View>
                   
                   <View style={styles.credentialsContainer}>
                     <View style={styles.credentialItem}>
-                      <Text style={styles.credentialLabel}>👨‍💼 Usuário:</Text>
-                      <Text style={styles.credentialValue}>usuario / esul1234</Text>
+                      <Text style={styles.credentialLabel}>👨‍💼 Usuário Operacional:</Text>
+                      <Text style={styles.credentialDescription}>Gerenciar vãos e atualizar status</Text>
                     </View>
                     
                     <View style={styles.credentialItem}>
-                      <Text style={styles.credentialLabel}>🛠️ Admin:</Text>
-                      <Text style={styles.credentialValue}>admin / eletro1234</Text>
+                      <Text style={styles.credentialLabel}>🛠️ Administrador:</Text>
+                      <Text style={styles.credentialDescription}>Acesso completo e importação de dados</Text>
                     </View>
                   </View>
                 </View>
@@ -1033,6 +1272,33 @@ export default function App() {
             </View>
           </View>
           
+          {/* Painel de Notificações para Usuários */}
+          {!isAdmin() && (
+            <View style={styles.userNotificationPanel}>
+              <Text style={styles.userNotificationTitle}>🔔 Notificações</Text>
+              <TouchableOpacity 
+                style={[styles.userNotificationToggle, {backgroundColor: notificacoesAtivas ? '#4CAF50' : '#9E9E9E'}]}
+                onPress={() => toggleNotificacoes()}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.userNotificationToggleText}>
+                  {notificacoesAtivas ? '🔔 Ativadas' : '🔕 Desativadas'}
+                </Text>
+                <Text style={styles.userNotificationToggleSubtext}>
+                  {notificacoesAtivas ? 'Receberá alertas de vãos urgentes' : 'Toque para ativar alertas'}
+                </Text>
+              </TouchableOpacity>
+              {notificacoesAtivas && expoPushToken && (
+                <TouchableOpacity 
+                  style={styles.userTestNotificationButton}
+                  onPress={() => enviarNotificacaoLocal('🧪 Teste', 'Notificações funcionando!')}
+                >
+                  <Text style={styles.userTestNotificationButtonText}>Testar Notificação</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          )}
+          
           {/* Menu de Administrador Sofisticado */}
           {isAdmin() && (
             <View style={styles.adminMenuContainer}>
@@ -1122,7 +1388,45 @@ export default function App() {
                     <Text style={styles.adminActionSubtitle}>Importados</Text>
                   </LinearGradient>
                 </TouchableOpacity>
+                
+                {/* Configurações de Notificação */}
+                <TouchableOpacity 
+                  style={styles.adminActionCard} 
+                  onPress={() => toggleNotificacoes()}
+                  activeOpacity={0.8}
+                >
+                  <LinearGradient
+                    colors={notificacoesAtivas ? ['#4CAF50', '#66BB6A'] : ['#9E9E9E', '#BDBDBD']}
+                    style={styles.adminActionGradient}
+                  >
+                    <View style={styles.adminActionIcon}>
+                      <Text style={styles.adminActionIconText}>🔔</Text>
+                    </View>
+                    <Text style={styles.adminActionTitle}>Notificações</Text>
+                    <Text style={styles.adminActionSubtitle}>
+                      {notificacoesAtivas ? 'Ativadas' : 'Desativadas'}
+                    </Text>
+                  </LinearGradient>
+                </TouchableOpacity>
               </View>
+              
+              {/* Status das Notificações */}
+              {expoPushToken && (
+                <View style={styles.notificationStatusContainer}>
+                  <Text style={styles.notificationStatusTitle}>🔔 Status das Notificações</Text>
+                  <Text style={styles.notificationStatusText}>
+                    {notificacoesAtivas ? '✅ Ativas - Você receberá alertas sobre vãos urgentes' : '❌ Desativadas'}
+                  </Text>
+                  {notificacoesAtivas && (
+                    <TouchableOpacity 
+                      style={styles.testNotificationButton}
+                      onPress={() => enviarNotificacaoLocal('🧪 Teste', 'Notificações funcionando corretamente!')}
+                    >
+                      <Text style={styles.testNotificationButtonText}>Testar Notificação</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              )}
               
               {/* Estatísticas Avançadas para Admin */}
               <View style={styles.adminStatsContainer}>
@@ -1626,6 +1930,12 @@ const styles = StyleSheet.create({
     color: '#28A745',
     fontWeight: 'bold',
     fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+  },
+  credentialDescription: {
+    fontSize: 13,
+    color: '#6C757D',
+    fontStyle: 'italic',
+    lineHeight: 18,
   },
   loginFooter: {
     alignItems: 'center',
@@ -2507,6 +2817,110 @@ const styles = StyleSheet.create({
   syncOverlayText: {
     fontSize: 14,
     color: '#4CAF50',
+    fontWeight: '600',
+  },
+  
+  // ===== ESTILOS PARA NOTIFICAÇÕES =====
+  
+  // Estilos para usuários comuns
+  userNotificationPanel: {
+    backgroundColor: '#ffffff',
+    margin: 15,
+    borderRadius: 12,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    borderLeftWidth: 4,
+    borderLeftColor: '#2196F3',
+  },
+  
+  userNotificationTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#2E7D32',
+    marginBottom: 15,
+    textAlign: 'center',
+  },
+  
+  userNotificationToggle: {
+    paddingVertical: 15,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+    marginBottom: 10,
+    alignItems: 'center',
+  },
+  
+  userNotificationToggleText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 5,
+  },
+  
+  userNotificationToggleSubtext: {
+    color: '#ffffff',
+    fontSize: 12,
+    opacity: 0.9,
+  },
+  
+  userTestNotificationButton: {
+    backgroundColor: '#2196F3',
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    borderRadius: 8,
+    alignSelf: 'center',
+    marginTop: 10,
+  },
+  
+  userTestNotificationButtonText: {
+    color: '#ffffff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  
+  // Estilos para admin
+  notificationStatusContainer: {
+    backgroundColor: '#ffffff',
+    margin: 15,
+    borderRadius: 12,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    borderLeftWidth: 4,
+    borderLeftColor: '#4CAF50',
+  },
+  
+  notificationStatusTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#2E7D32',
+    marginBottom: 8,
+  },
+  
+  notificationStatusText: {
+    fontSize: 14,
+    color: '#666',
+    lineHeight: 20,
+    marginBottom: 15,
+  },
+  
+  testNotificationButton: {
+    backgroundColor: '#4CAF50',
+    paddingVertical: 10,
+    paddingHorizontal: 15,
+    borderRadius: 8,
+    alignSelf: 'flex-start',
+  },
+  
+  testNotificationButtonText: {
+    color: '#ffffff',
+    fontSize: 12,
     fontWeight: '600',
   },
 });

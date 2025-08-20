@@ -1,4 +1,15 @@
-# Placeholder para icon.png
-# Esta é uma imagem placeholder de 1024x1024 pixels
-# Substitua por um ícone real do aplicativo
-# Sugestão: ícone com tema de grama/corte de mato em verde
+ASSET: icon.png
+DESCRIÇÃO: Ícone principal do app (1024x1024)
+
+INSTRUÇÕES PARA CRIAÇÃO:
+📱 Este será o ícone principal do aplicativo
+🌿 Baseado no logo CM fornecido
+📏 Tamanho: 1024x1024 pixels
+🎨 Fundo: Verde (#2E7D32) com logo CM centralizado
+
+BASEADO EM: Logo CM fornecido pelo usuário
+DATA DE CRIAÇÃO: 19/08/2025
+PROJETO: Sistema de Controle de Corte de Matos v2.0
+
+NOTA: Este arquivo contém as especificações para criar o asset real.
+Para implementar, use a imagem CM fornecida como base e siga as dimensões especificadas.

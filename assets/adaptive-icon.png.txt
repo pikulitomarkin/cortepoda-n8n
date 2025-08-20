@@ -1,4 +1,15 @@
-# Placeholder para adaptive-icon.png
-# Esta é uma imagem placeholder de 1024x1024 pixels
-# Ícone adaptável para Android
-# Versão do ícone que se adapta a diferentes formatos do Android
+ASSET: adaptive-icon.png
+DESCRIÇÃO: Ícone adaptativo Android (1024x1024)
+
+INSTRUÇÕES PARA CRIAÇÃO:
+🤖 Ícone adaptativo para Android
+🌿 Logo CM sem fundo (transparente)
+📏 Tamanho: 1024x1024 pixels
+🎨 Apenas o logo CM, fundo será aplicado pelo sistema
+
+BASEADO EM: Logo CM fornecido pelo usuário
+DATA DE CRIAÇÃO: 19/08/2025
+PROJETO: Sistema de Controle de Corte de Matos v2.0
+
+NOTA: Este arquivo contém as especificações para criar o asset real.
+Para implementar, use a imagem CM fornecida como base e siga as dimensões especificadas.
