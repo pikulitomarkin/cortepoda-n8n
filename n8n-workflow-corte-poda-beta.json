@@ -1,0 +1,360 @@
+{
+  "name": "Corte e Poda Beta - API Backend",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "corte-poda-beta/vaos",
+        "httpMethod": "GET",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-list-vaos",
+      "name": "GET Lista Vãos",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Endpoint: GET /vaos - Lista todos os vãos\nconst globalData = this.getWorkflowStaticData('global');\nif (!globalData.vaos) {\n  globalData.vaos = [];\n}\n\nreturn [{\n  json: {\n    success: true,\n    vaos: globalData.vaos,\n    total: globalData.vaos.length,\n    serverTime: new Date().toISOString()\n  }\n}];"
+      },
+      "id": "function-list-vaos",
+      "name": "Processar Lista",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [420, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "id": "respond-list-vaos",
+      "name": "Responder Lista",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [640, 200]
+    },
+    {
+      "parameters": {
+        "path": "corte-poda-beta/vaos/add",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-add-vao",
+      "name": "POST Adicionar Vão",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 400]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Endpoint: POST /vaos/add - Adiciona novo vão\nconst { descricao, localizacao, area, dataNecessidade, user } = $json;\n\n// Validação básica\nif (!descricao || !user) {\n  return [{\n    json: {\n      success: false,\n      error: 'Descrição e usuário são obrigatórios',\n      status: 400\n    }\n  }];\n}\n\n// Processar data brasileira para ISO\nfunction processarDataBrasileira(dataString) {\n  if (!dataString) return new Date().toISOString().split('T')[0];\n  \n  const dataLimpa = dataString.trim();\n  \n  // Se já está no formato ISO (YYYY-MM-DD)\n  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(dataLimpa)) {\n    return dataLimpa;\n  }\n  \n  // Se está no formato brasileiro (DD/MM/YYYY ou DD/MM/YY)\n  if (/^\\d{1,2}\\/\\d{1,2}\\/\\d{2,4}$/.test(dataLimpa)) {\n    const [dia, mes, ano] = dataLimpa.split('/');\n    const anoCompleto = ano.length === 2 ? `20${ano}` : ano;\n    return `${anoCompleto}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;\n  }\n  \n  return new Date().toISOString().split('T')[0];\n}\n\n// Criar novo vão\nconst novoVao = {\n  id: Date.now() + Math.floor(Math.random() * 1000),\n  descricao: descricao || 'Vão sem descrição',\n  localizacao: localizacao || 'Local não especificado',\n  area: area || '0m²',\n  dataNecessidade: processarDataBrasileira(dataNecessidade),\n  status: 'pendente',\n  dataInicio: null,\n  dataConclusao: null,\n  atualizadoPor: null,\n  criadoPor: user,\n  criadoEm: new Date().toISOString()\n};\n\n// Salvar no storage global\nconst globalData = this.getWorkflowStaticData('global');\nif (!globalData.vaos) {\n  globalData.vaos = [];\n}\nglobalData.vaos.push(novoVao);\n\nreturn [{\n  json: {\n    success: true,\n    vao: novoVao,\n    message: 'Vão adicionado com sucesso'\n  }\n}];"
+      },
+      "id": "function-add-vao",
+      "name": "Processar Adicionar",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [420, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "id": "respond-add-vao",
+      "name": "Responder Adicionar",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [640, 400]
+    },
+    {
+      "parameters": {
+        "path": "corte-poda-beta/vaos/update",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-update-status",
+      "name": "POST Atualizar Status",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 600]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Endpoint: POST /vaos/update - Atualiza status do vão\nconst { id, status, user } = $json;\n\n// Validação básica\nif (!id || !status || !user) {\n  return [{\n    json: {\n      success: false,\n      error: 'ID, status e usuário são obrigatórios',\n      status: 400\n    }\n  }];\n}\n\nif (!['pendente', 'iniciado', 'concluido'].includes(status)) {\n  return [{\n    json: {\n      success: false,\n      error: 'Status deve ser: pendente, iniciado ou concluido',\n      status: 400\n    }\n  }];\n}\n\n// Buscar vão no storage\nconst globalData = this.getWorkflowStaticData('global');\nif (!globalData.vaos) {\n  globalData.vaos = [];\n}\n\nconst vaoIndex = globalData.vaos.findIndex(v => v.id == id);\nif (vaoIndex === -1) {\n  return [{\n    json: {\n      success: false,\n      error: 'Vão não encontrado',\n      status: 404\n    }\n  }];\n}\n\n// Atualizar vão\nconst vao = globalData.vaos[vaoIndex];\nconst agora = new Date();\nconst dataHoraCompleta = agora.toLocaleString('pt-BR', {\n  day: '2-digit',\n  month: '2-digit',\n  year: 'numeric',\n  hour: '2-digit',\n  minute: '2-digit',\n  second: '2-digit'\n});\n\nvao.status = status;\nvao.atualizadoPor = user;\nvao.atualizadoEm = agora.toISOString();\n\n// Atualizar datas conforme status\nif (status === 'iniciado' && !vao.dataInicio) {\n  vao.dataInicio = dataHoraCompleta;\n} else if (status === 'concluido' && !vao.dataConclusao) {\n  vao.dataConclusao = dataHoraCompleta;\n}\n\nglobalData.vaos[vaoIndex] = vao;\n\nreturn [{\n  json: {\n    success: true,\n    vao: vao,\n    message: `Status atualizado para ${status}`\n  }\n}];"
+      },
+      "id": "function-update-status",
+      "name": "Processar Atualização",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [420, 600]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "id": "respond-update-status",
+      "name": "Responder Atualização",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [640, 600]
+    },
+    {
+      "parameters": {
+        "path": "corte-poda-beta/vaos/clear",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-clear-data",
+      "name": "POST Limpar Dados",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 800]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Endpoint: POST /vaos/clear - Limpa todos os dados (apenas admin)\nconst { user } = $json;\n\n// Validação básica\nif (!user) {\n  return [{\n    json: {\n      success: false,\n      error: 'Usuário é obrigatório',\n      status: 400\n    }\n  }];\n}\n\n// Simular verificação de admin (você pode adicionar lógica mais robusta)\nif (!user.toLowerCase().includes('admin')) {\n  return [{\n    json: {\n      success: false,\n      error: 'Apenas administradores podem limpar dados',\n      status: 403\n    }\n  }];\n}\n\n// Limpar storage\nconst globalData = this.getWorkflowStaticData('global');\nconst quantidadeAnterior = globalData.vaos ? globalData.vaos.length : 0;\nglobalData.vaos = [];\n\nreturn [{\n  json: {\n    success: true,\n    cleared: true,\n    removidos: quantidadeAnterior,\n    message: `${quantidadeAnterior} vãos foram removidos`\n  }\n}];"
+      },
+      "id": "function-clear-data",
+      "name": "Processar Limpeza",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [420, 800]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "id": "respond-clear-data",
+      "name": "Responder Limpeza",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [640, 800]
+    },
+    {
+      "parameters": {
+        "path": "corte-poda-beta/vaos/import",
+        "httpMethod": "POST",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-import-data",
+      "name": "POST Importar Dados",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 1000]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Endpoint: POST /vaos/import - Importa dados em lote\nconst { items, user, action = 'add' } = $json;\n\n// Validação básica\nif (!items || !user) {\n  return [{\n    json: {\n      success: false,\n      error: 'Items e usuário são obrigatórios',\n      status: 400\n    }\n  }];\n}\n\n// Processar data brasileira\nfunction processarDataBrasileira(dataString) {\n  if (!dataString) return new Date().toISOString().split('T')[0];\n  \n  const dataLimpa = dataString.trim();\n  \n  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(dataLimpa)) {\n    return dataLimpa;\n  }\n  \n  if (/^\\d{1,2}\\/\\d{1,2}\\/\\d{2,4}$/.test(dataLimpa)) {\n    const [dia, mes, ano] = dataLimpa.split('/');\n    const anoCompleto = ano.length === 2 ? `20${ano}` : ano;\n    return `${anoCompleto}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;\n  }\n  \n  return new Date().toISOString().split('T')[0];\n}\n\n// Processar items (pode ser array ou string CSV)\nlet dadosParaImportar = [];\n\nif (typeof items === 'string') {\n  // Processar CSV\n  const lines = items.split(/\\r?\\n/).filter(line => line.trim());\n  if (lines.length < 2) {\n    return [{\n      json: {\n        success: false,\n        error: 'CSV deve ter pelo menos cabeçalho e uma linha de dados',\n        status: 400\n      }\n    }];\n  }\n  \n  const separator = lines[0].includes(';') ? ';' : ',';\n  \n  for (let i = 1; i < lines.length; i++) {\n    const valores = lines[i].split(separator).map(v => v.trim().replace(/[\"']/g, ''));\n    \n    if (valores.length >= 3) {\n      dadosParaImportar.push({\n        descricao: valores[0] || `Vão ${i}`,\n        localizacao: valores[1] || 'Não informado',\n        area: valores[2] || '0m²',\n        dataNecessidade: valores[3] || new Date().toISOString().split('T')[0]\n      });\n    }\n  }\n} else if (Array.isArray(items)) {\n  dadosParaImportar = items;\n} else {\n  return [{\n    json: {\n      success: false,\n      error: 'Items deve ser um array ou string CSV',\n      status: 400\n    }\n  }];\n}\n\n// Converter para formato do sistema\nconst novosVaos = dadosParaImportar.map((item, index) => ({\n  id: Date.now() + index + Math.floor(Math.random() * 1000),\n  descricao: item.descricao || item.Descricao || 'Sem descrição',\n  localizacao: item.localizacao || item.Localizacao || 'Local não especificado',\n  area: item.area || item.Area || '0m²',\n  dataNecessidade: processarDataBrasileira(item.dataNecessidade || item.DataNecessidade || ''),\n  status: 'pendente',\n  dataInicio: null,\n  dataConclusao: null,\n  atualizadoPor: null,\n  criadoPor: user,\n  criadoEm: new Date().toISOString()\n}));\n\n// Ordenar por data de vencimento (mais urgente primeiro)\nnovosVaos.sort((a, b) => {\n  const dataA = new Date(a.dataNecessidade);\n  const dataB = new Date(b.dataNecessidade);\n  \n  if (isNaN(dataA.getTime()) && isNaN(dataB.getTime())) return 0;\n  if (isNaN(dataA.getTime())) return 1;\n  if (isNaN(dataB.getTime())) return -1;\n  \n  return dataA.getTime() - dataB.getTime();\n});\n\n// Salvar no storage\nconst globalData = this.getWorkflowStaticData('global');\nif (!globalData.vaos) {\n  globalData.vaos = [];\n}\n\nif (action === 'replace') {\n  globalData.vaos = novosVaos;\n} else {\n  globalData.vaos.push(...novosVaos);\n}\n\nreturn [{\n  json: {\n    success: true,\n    imported: novosVaos.length,\n    action: action,\n    vaos: globalData.vaos,\n    total: globalData.vaos.length,\n    message: `${novosVaos.length} vãos importados com sucesso`\n  }\n}];"
+      },
+      "id": "function-import-data",
+      "name": "Processar Importação",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [420, 1000]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "id": "respond-import-data",
+      "name": "Responder Importação",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [640, 1000]
+    },
+    {
+      "parameters": {
+        "path": "corte-poda-beta/vaos/ping",
+        "httpMethod": "GET",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "id": "webhook-ping",
+      "name": "GET Ping",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [200, 1200]
+    },
+    {
+      "parameters": {
+        "functionCode": "// Endpoint: GET /ping - Teste de conectividade\nreturn [{\n  json: {\n    success: true,\n    message: 'Corte e Poda Beta API está funcionando',\n    timestamp: new Date().toISOString(),\n    version: '1.0.0'\n  }\n}];"
+      },
+      "id": "function-ping",
+      "name": "Processar Ping",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [420, 1200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      },
+      "id": "respond-ping",
+      "name": "Responder Ping",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [640, 1200]
+    }
+  ],
+  "connections": {
+    "GET Lista Vãos": {
+      "main": [
+        [
+          {
+            "node": "Processar Lista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processar Lista": {
+      "main": [
+        [
+          {
+            "node": "Responder Lista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Adicionar Vão": {
+      "main": [
+        [
+          {
+            "node": "Processar Adicionar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processar Adicionar": {
+      "main": [
+        [
+          {
+            "node": "Responder Adicionar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Atualizar Status": {
+      "main": [
+        [
+          {
+            "node": "Processar Atualização",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processar Atualização": {
+      "main": [
+        [
+          {
+            "node": "Responder Atualização",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Limpar Dados": {
+      "main": [
+        [
+          {
+            "node": "Processar Limpeza",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processar Limpeza": {
+      "main": [
+        [
+          {
+            "node": "Responder Limpeza",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST Importar Dados": {
+      "main": [
+        [
+          {
+            "node": "Processar Importação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processar Importação": {
+      "main": [
+        [
+          {
+            "node": "Responder Importação",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GET Ping": {
+      "main": [
+        [
+          {
+            "node": "Processar Ping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Processar Ping": {
+      "main": [
+        [
+          {
+            "node": "Responder Ping",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "corte-poda-beta",
+  "tags": [
+    {
+      "createdAt": "2025-10-03T21:36:00.000Z",
+      "updatedAt": "2025-10-03T21:36:00.000Z",
+      "id": "corte-poda",
+      "name": "corte-poda"
+    }
+  ]
+}

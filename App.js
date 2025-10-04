@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -22,8 +22,10 @@ import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Notifications from 'expo-notifications';
+import { ApiService } from './services/ApiService';
+import { ApiService } from './services/ApiService';
 
-// Configuração das notificações
+// ConfiguraÃ§Ã£o das notificaÃ§Ãµes
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -32,18 +34,18 @@ Notifications.setNotificationHandler({
   }),
 });
 
-// Ignorar avisos específicos para SDK 29
-// Configuração silenciosa - removido LogBox por compatibilidade com Hermes
+// Ignorar avisos especÃ­ficos para SDK 29
+// ConfiguraÃ§Ã£o silenciosa - removido LogBox por compatibilidade com Hermes
 // LogBox.ignoreLogs(['Require cycle:', 'AsyncStorage has been extracted']);
 
-// Usuários pré-definidos
+// UsuÃ¡rios prÃ©-definidos
 const USUARIOS = {
   'usuario': { senha: 'esul1234', tipo: 'usuario' },
   'admin': { senha: 'eletro1234', tipo: 'admin' }
 };
 
 export default function App() {
-  // Estado para controle de inicialização
+  // Estado para controle de inicializaÃ§Ã£o
   const [isInitialized, setIsInitialized] = useState(false);
   const [user, setUser] = useState(null);
   const [matos, setMatos] = useState([]);
@@ -51,7 +53,7 @@ export default function App() {
   const [completedItems, setCompletedItems] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   
-  // Estados para autenticação
+  // Estados para autenticaÃ§Ã£o
   const [logado, setLogado] = useState(false);
   const [carregando, setCarregando] = useState(true);
   const [usuario, setUsuario] = useState(null);
@@ -59,14 +61,14 @@ export default function App() {
   const [senha, setSenha] = useState('');
   const [erroLogin, setErroLogin] = useState('');
   
-  // Estado para sincronização
+  // Estado para sincronizaÃ§Ã£o
   const [sincronizando, setSincronizando] = useState(false);
   const [conectado, setConectado] = useState(true);
   const [ultimaSincronizacao, setUltimaSincronizacao] = useState(null);
   const [sincronizacaoAutomaticaAtiva, setSincronizacaoAutomaticaAtiva] = useState(false);
   const [mostrarNotificacaoSync, setMostrarNotificacaoSync] = useState(false);
   
-  // Estado para adicionar novo vão
+  // Estado para adicionar novo vÃ£o
   const [modalVisible, setModalVisible] = useState(false);
   const [novoVao, setNovoVao] = useState({
     descricao: '',
@@ -75,10 +77,10 @@ export default function App() {
     dataNecessidade: ''
   });
   
-  // Estado para importação de Excel
+  // Estado para importaÃ§Ã£o de Excel
   const [importando, setImportando] = useState(false);
 
-  // Estado para notificações push
+  // Estado para notificaÃ§Ãµes push
   const [expoPushToken, setExpoPushToken] = useState('');
   const [notificacoesAtivas, setNotificacoesAtivas] = useState(true);
   const [notificationListener, setNotificationListener] = useState(null);
@@ -88,7 +90,7 @@ export default function App() {
     verificarLogin();
   }, []);
 
-  // Configurar notificações push
+  // Configurar notificaÃ§Ãµes push
   useEffect(() => {
     configurarNotificacoesPush();
     
@@ -111,7 +113,7 @@ export default function App() {
 
   // Verificar conectividade
   useEffect(() => {
-    // Carregar última data de sincronização
+    // Carregar Ãºltima data de sincronizaÃ§Ã£o
     AsyncStorage.getItem('ultimaSincronizacao').then(data => {
       if (data) setUltimaSincronizacao(data);
     });
@@ -120,7 +122,7 @@ export default function App() {
     setConectado(true);
   }, []);
 
-  // Verificar vãos urgentes periodicamente
+  // Verificar vÃ£os urgentes periodicamente
   useEffect(() => {
     if (!logado || !notificacoesAtivas) return;
     
@@ -135,10 +137,10 @@ export default function App() {
     return () => clearInterval(intervalo);
   }, [matos, logado, notificacoesAtivas]);
 
-  // Verificar se todos os componentes estão inicializados
+  // Verificar se todos os componentes estÃ£o inicializados
   useEffect(() => {
     try {
-      // Verificar se todos os módulos necessários estão disponíveis
+      // Verificar se todos os mÃ³dulos necessÃ¡rios estÃ£o disponÃ­veis
       if (Platform && 
           AsyncStorage && 
           DocumentPicker && 
@@ -148,15 +150,15 @@ export default function App() {
         setIsInitialized(true);
       }
     } catch (error) {
-      console.error("Erro na inicialização:", error);
+      console.error("Erro na inicializaÃ§Ã£o:", error);
       Alert.alert(
-        "Erro na Inicialização",
+        "Erro na InicializaÃ§Ã£o",
         "Houve um problema ao inicializar o aplicativo. Por favor, reinicie o aplicativo."
       );
     }
   }, []);
 
-  // Inicializar sincronização automática em tempo real
+  // Inicializar sincronizaÃ§Ã£o automÃ¡tica em tempo real
   useEffect(() => {
     if (!logado || !conectado) {
       setSincronizacaoAutomaticaAtiva(false);
@@ -168,13 +170,13 @@ export default function App() {
     const intervalo = setInterval(async () => {
       if (conectado && logado) {
         try {
-          // Mostra notificação de sincronização
+          // Mostra notificaÃ§Ã£o de sincronizaÃ§Ã£o
           setMostrarNotificacaoSync(true);
           
-          // Simulando verificação de mudanças no servidor
+          // Simulando verificaÃ§Ã£o de mudanÃ§as no servidor
           const dadosServidor = await verificarMudancasServidor();
           if (dadosServidor && dadosServidor.length !== matos.length) {
-            // Se houver mudanças, atualiza os dados locais
+            // Se houver mudanÃ§as, atualiza os dados locais
             setMatos(dadosServidor);
             await salvarDados(dadosServidor);
             
@@ -182,19 +184,19 @@ export default function App() {
             setUltimaSincronizacao(agora);
             await AsyncStorage.setItem('ultimaSincronizacao', agora);
           } else {
-            // Atualiza apenas o timestamp de sincronização
+            // Atualiza apenas o timestamp de sincronizaÃ§Ã£o
             const agora = new Date().toLocaleString('pt-BR');
             setUltimaSincronizacao(agora);
             await AsyncStorage.setItem('ultimaSincronizacao', agora);
           }
           
-          // Esconde notificação após 2 segundos
+          // Esconde notificaÃ§Ã£o apÃ³s 2 segundos
           setTimeout(() => {
             setMostrarNotificacaoSync(false);
           }, 2000);
           
         } catch (erro) {
-          console.log('Erro na sincronização automática:', erro);
+          console.log('Erro na sincronizaÃ§Ã£o automÃ¡tica:', erro);
           setMostrarNotificacaoSync(false);
         }
       }
@@ -206,12 +208,12 @@ export default function App() {
     };
   }, [logado, conectado, matos]);
 
-  // ===== FUNÇÕES DE NOTIFICAÇÕES PUSH =====
+  // ===== FUNÃ‡Ã•ES DE NOTIFICAÃ‡Ã•ES PUSH =====
   
-  // Configurar notificações push
+  // Configurar notificaÃ§Ãµes push
   const configurarNotificacoesPush = async () => {
     try {
-      // Solicitar permissões
+      // Solicitar permissÃµes
       const { status: existingStatus } = await Notifications.getPermissionsAsync();
       let finalStatus = existingStatus;
       
@@ -222,8 +224,8 @@ export default function App() {
       
       if (finalStatus !== 'granted') {
         Alert.alert(
-          'Permissão Negada',
-          'Para receber notificações sobre vãos urgentes, é necessário permitir o envio de notificações.'
+          'PermissÃ£o Negada',
+          'Para receber notificaÃ§Ãµes sobre vÃ£os urgentes, Ã© necessÃ¡rio permitir o envio de notificaÃ§Ãµes.'
         );
         setNotificacoesAtivas(false);
         return;
@@ -232,12 +234,12 @@ export default function App() {
       // Obter token do Expo Push
       const token = (await Notifications.getExpoPushTokenAsync()).data;
       setExpoPushToken(token);
-      console.log('🔔 Token de notificação:', token);
+      console.log('ðŸ”” Token de notificaÃ§Ã£o:', token);
       
-      // Configurar canal de notificação para Android
+      // Configurar canal de notificaÃ§Ã£o para Android
       if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync('default', {
-          name: 'CM Corte de Vegetação',
+          name: 'CM Corte de VegetaÃ§Ã£o',
           importance: Notifications.AndroidImportance.MAX,
           vibrationPattern: [0, 250, 250, 250],
           lightColor: '#2E7D32',
@@ -246,24 +248,24 @@ export default function App() {
       
       // Configurar listeners
       const notificationListener = Notifications.addNotificationReceivedListener(notification => {
-        console.log('🔔 Notificação recebida:', notification);
+        console.log('ðŸ”” NotificaÃ§Ã£o recebida:', notification);
       });
       
       const responseListener = Notifications.addNotificationResponseReceivedListener(response => {
-        console.log('🔔 Resposta da notificação:', response);
-        // Aqui pode navegar para tela específica baseado na notificação
+        console.log('ðŸ”” Resposta da notificaÃ§Ã£o:', response);
+        // Aqui pode navegar para tela especÃ­fica baseado na notificaÃ§Ã£o
       });
       
       setNotificationListener(notificationListener);
       setResponseListener(responseListener);
       
     } catch (error) {
-      console.error('❌ Erro ao configurar notificações:', error);
+      console.error('âŒ Erro ao configurar notificaÃ§Ãµes:', error);
       setNotificacoesAtivas(false);
     }
   };
   
-  // Enviar notificação local
+  // Enviar notificaÃ§Ã£o local
   const enviarNotificacaoLocal = async (titulo, corpo, dados = {}) => {
     if (!notificacoesAtivas) return;
     
@@ -279,11 +281,11 @@ export default function App() {
         trigger: null, // Imediata
       });
     } catch (error) {
-      console.error('❌ Erro ao enviar notificação:', error);
+      console.error('âŒ Erro ao enviar notificaÃ§Ã£o:', error);
     }
   };
   
-  // Notificar sobre vãos urgentes
+  // Notificar sobre vÃ£os urgentes
   const verificarVaosUrgentes = async () => {
     if (!notificacoesAtivas || !matos.length) return;
     
@@ -294,14 +296,14 @@ export default function App() {
       const dataNecessidade = new Date(vao.dataNecessidade);
       const diasRestantes = Math.ceil((dataNecessidade - hoje) / (1000 * 60 * 60 * 24));
       
-      return diasRestantes <= 3 && diasRestantes >= 0; // Próximos 3 dias
+      return diasRestantes <= 3 && diasRestantes >= 0; // PrÃ³ximos 3 dias
     });
     
     if (vaosUrgentes.length > 0) {
-      const titulo = `⚠️ ${vaosUrgentes.length} Vão(s) Urgente(s)`;
+      const titulo = `âš ï¸ ${vaosUrgentes.length} VÃ£o(s) Urgente(s)`;
       const corpo = vaosUrgentes.length === 1 
         ? `"${vaosUrgentes[0].descricao}" vence em breve!`
-        : `${vaosUrgentes.length} vãos precisam de atenção urgente.`;
+        : `${vaosUrgentes.length} vÃ£os precisam de atenÃ§Ã£o urgente.`;
         
       await enviarNotificacaoLocal(titulo, corpo, { 
         tipo: 'urgente',
@@ -321,7 +323,7 @@ export default function App() {
         carregarDados();
       }
       
-      // Carregar preferência de notificações
+      // Carregar preferÃªncia de notificaÃ§Ãµes
       const notifSalva = await AsyncStorage.getItem('notificacoesAtivas');
       if (notifSalva !== null) {
         setNotificacoesAtivas(JSON.parse(notifSalva));
@@ -341,8 +343,22 @@ export default function App() {
       if (dadosSalvos) {
         setMatos(JSON.parse(dadosSalvos));
       } else {
-        // Adicionar um vão de exemplo se não houver dados
-        adicionarVaoExemplo();
+        // Tentar sincronizar com API primeiro
+        try {
+          const apiData = await ApiService.listVaos(usuario?.tipo || 'admin');
+          if (apiData?.vaos && apiData.vaos.length > 0) {
+            setMatos(apiData.vaos);
+            salvarDados(apiData.vaos);
+            console.log('âœ… Dados sincronizados da API n8n');
+          } else {
+            // Adicionar um vÃ£o de exemplo se nÃ£o houver dados
+            adicionarVaoExemplo();
+          }
+        } catch (error) {
+          console.log('âš ï¸ Erro ao sincronizar com API, usando dados locais:', error.message);
+          // Adicionar um vÃ£o de exemplo se nÃ£o houver dados
+          adicionarVaoExemplo();
+        }
       }
     } catch (erro) {
       console.log('Erro ao carregar dados:', erro);
@@ -359,7 +375,7 @@ export default function App() {
     }
   };
 
-  // Login de usuário
+  // Login de usuÃ¡rio
   const fazerLogin = () => {
     setErroLogin('');
     
@@ -371,7 +387,7 @@ export default function App() {
     const usuarioEncontrado = USUARIOS[username];
     
     if (!usuarioEncontrado || usuarioEncontrado.senha !== senha) {
-      setErroLogin('Usuário ou senha incorretos');
+      setErroLogin('UsuÃ¡rio ou senha incorretos');
       return;
     }
     
@@ -395,7 +411,7 @@ export default function App() {
     setUsername('');
   };
 
-  // Função para importar planilha Excel
+  // FunÃ§Ã£o para importar planilha Excel
   const importExcel = async () => {
     if (!isAdmin()) {
       Alert.alert('Acesso Negado', 'Apenas administradores podem importar planilhas.');
@@ -426,12 +442,12 @@ export default function App() {
       const lines = fileContent.split(/\r?\n/).filter(line => line.trim());
       
       if (lines.length < 2) {
-        Alert.alert('Arquivo Inválido', 'O arquivo deve conter pelo menos uma linha de cabeçalho e uma linha de dados.');
+        Alert.alert('Arquivo InvÃ¡lido', 'O arquivo deve conter pelo menos uma linha de cabeÃ§alho e uma linha de dados.');
         setImportando(false);
         return;
       }
       
-      // Detectar separador (vírgula ou ponto e vírgula)
+      // Detectar separador (vÃ­rgula ou ponto e vÃ­rgula)
       const header = lines[0];
       const separator = header.includes(';') ? ';' : ',';
       
@@ -442,16 +458,16 @@ export default function App() {
         
         if (valores.length >= 3) {
           jsonData.push({
-            Descricao: valores[0] || `Vão ${i}`,
-            Localizacao: valores[1] || 'Não informado',
-            Area: valores[2] || '0m²',
+            Descricao: valores[0] || `VÃ£o ${i}`,
+            Localizacao: valores[1] || 'NÃ£o informado',
+            Area: valores[2] || '0mÂ²',
             DataNecessidade: valores[3] || new Date().toISOString().split('T')[0]
           });
         }
       }
       
       if (jsonData.length === 0) {
-        Alert.alert('Nenhum Dado Válido', 'Não foi possível processar nenhum item do arquivo.');
+        Alert.alert('Nenhum Dado VÃ¡lido', 'NÃ£o foi possÃ­vel processar nenhum item do arquivo.');
         setImportando(false);
         return;
       }
@@ -459,9 +475,9 @@ export default function App() {
       // Mapear dados da planilha para o formato do app
       const novosVaos = jsonData.map((linha, index) => ({
         id: Date.now() + index,
-        descricao: linha.Descricao || 'Sem descrição',
-        localizacao: linha.Localizacao || 'Local não especificado',
-        area: linha.Area || '0m²',
+        descricao: linha.Descricao || 'Sem descriÃ§Ã£o',
+        localizacao: linha.Localizacao || 'Local nÃ£o especificado',
+        area: linha.Area || '0mÂ²',
         dataNecessidade: processarDataBrasileira(linha.DataNecessidade || ''),
         status: 'pendente',
         dataInicio: null,
@@ -469,14 +485,14 @@ export default function App() {
         atualizadoPor: null
       }));
 
-      // ✨ NOVA FUNCIONALIDADE: Ordenar vãos por prioridade de data de vencimento
+      // âœ¨ NOVA FUNCIONALIDADE: Ordenar vÃ£os por prioridade de data de vencimento
       novosVaos.sort((a, b) => {
         const dataA = new Date(a.dataNecessidade);
         const dataB = new Date(b.dataNecessidade);
         
-        // Verificar datas válidas
+        // Verificar datas vÃ¡lidas
         if (isNaN(dataA.getTime()) && isNaN(dataB.getTime())) return 0;
-        if (isNaN(dataA.getTime())) return 1; // Datas inválidas vão para o final
+        if (isNaN(dataA.getTime())) return 1; // Datas invÃ¡lidas vÃ£o para o final
         if (isNaN(dataB.getTime())) return -1;
         
         // Ordenar por data de vencimento (mais urgente primeiro)
@@ -487,11 +503,11 @@ export default function App() {
       setMatos(novosVaos);
       salvarDados(novosVaos);
       
-      // Notificação sobre importação
+      // NotificaÃ§Ã£o sobre importaÃ§Ã£o
       if (notificacoesAtivas) {
         await enviarNotificacaoLocal(
-          '📊 Importação Concluída',
-          `${novosVaos.length} vãos foram importados e organizados por prioridade`,
+          'ðŸ“Š ImportaÃ§Ã£o ConcluÃ­da',
+          `${novosVaos.length} vÃ£os foram importados e organizados por prioridade`,
           {
             tipo: 'importacao',
             quantidade: novosVaos.length
@@ -500,25 +516,25 @@ export default function App() {
       }
       
       Alert.alert(
-        'Importação Concluída', 
-        `${novosVaos.length} vãos foram importados com sucesso.`
+        'ImportaÃ§Ã£o ConcluÃ­da', 
+        `${novosVaos.length} vÃ£os foram importados com sucesso.`
       );
       
     } catch (erro) {
       console.log('Erro ao importar Excel:', erro);
       Alert.alert(
-        'Erro na Importação', 
-        'Não foi possível importar a planilha. Verifique o formato do arquivo.'
+        'Erro na ImportaÃ§Ã£o', 
+        'NÃ£o foi possÃ­vel importar a planilha. Verifique o formato do arquivo.'
       );
     } finally {
       setImportando(false);
     }
   };
   
-  // Função para gerar relatório PDF
+  // FunÃ§Ã£o para gerar relatÃ³rio PDF
   const gerarRelatorio = async () => {
     try {
-      // Dados para o relatório
+      // Dados para o relatÃ³rio
       const stats = contarStatus();
       const hoje = new Date().toLocaleDateString();
       
@@ -544,7 +560,7 @@ export default function App() {
         </head>
         <body>
           <div class="header">
-            <h1>🌿 Relatório de Corte de Matos</h1>
+            <h1>ðŸŒ¿ RelatÃ³rio de Corte de Matos</h1>
             <p>Gerado em ${hoje} por ${usuario.username}</p>
           </div>
           
@@ -559,20 +575,20 @@ export default function App() {
             </div>
             <div class="stat-box">
               <div class="stat-number" style="color: #4CAF50">${stats.concluidos}</div>
-              <div>Concluídos</div>
+              <div>ConcluÃ­dos</div>
             </div>
           </div>
           
-          <h2>Detalhes dos Vãos</h2>
+          <h2>Detalhes dos VÃ£os</h2>
           <table class="table">
             <tr>
-              <th>Descrição</th>
-              <th>Localização</th>
-              <th>Área</th>
+              <th>DescriÃ§Ã£o</th>
+              <th>LocalizaÃ§Ã£o</th>
+              <th>Ãrea</th>
               <th>Prazo</th>
               <th>Status</th>
               <th>Iniciado em</th>
-              <th>Concluído em</th>
+              <th>ConcluÃ­do em</th>
             </tr>
             ${matos.map(vao => `
               <tr>
@@ -588,7 +604,7 @@ export default function App() {
           </table>
           
           <div class="footer">
-            <p>Sistema de Gestão de Corte de Matos v1.1 - Total: ${matos.length} vãos</p>
+            <p>Sistema de GestÃ£o de Corte de Matos v1.1 - Total: ${matos.length} vÃ£os</p>
           </div>
         </body>
         </html>
@@ -600,29 +616,29 @@ export default function App() {
       // Compartilhar o arquivo
       await Sharing.shareAsync(uri, {
         mimeType: 'application/pdf',
-        dialogTitle: 'Compartilhar Relatório',
+        dialogTitle: 'Compartilhar RelatÃ³rio',
         UTI: 'com.adobe.pdf'
       });
       
     } catch (erro) {
-      console.log('Erro ao gerar relatório:', erro);
+      console.log('Erro ao gerar relatÃ³rio:', erro);
       Alert.alert(
         'Erro', 
-        'Não foi possível gerar o relatório. Tente novamente.'
+        'NÃ£o foi possÃ­vel gerar o relatÃ³rio. Tente novamente.'
       );
     }
   };
 
-  // Função para sincronização em tempo real
+  // FunÃ§Ã£o para sincronizaÃ§Ã£o em tempo real
   const iniciarSincronizacaoTempoReal = () => {
-    // Simula sincronização automática a cada 30 segundos
+    // Simula sincronizaÃ§Ã£o automÃ¡tica a cada 30 segundos
     const intervalo = setInterval(async () => {
       if (conectado && logado) {
         try {
-          // Simulando verificação de mudanças no servidor
+          // Simulando verificaÃ§Ã£o de mudanÃ§as no servidor
           const dadosServidor = await verificarMudancasServidor();
           if (dadosServidor && dadosServidor.length !== matos.length) {
-            // Se houver mudanças, atualiza os dados locais
+            // Se houver mudanÃ§as, atualiza os dados locais
             setMatos(dadosServidor);
             await salvarDados(dadosServidor);
             
@@ -631,7 +647,7 @@ export default function App() {
             await AsyncStorage.setItem('ultimaSincronizacao', agora);
           }
         } catch (erro) {
-          console.log('Erro na sincronização automática:', erro);
+          console.log('Erro na sincronizaÃ§Ã£o automÃ¡tica:', erro);
         }
       }
     }, 30000); // 30 segundos
@@ -639,21 +655,21 @@ export default function App() {
     return intervalo;
   };
 
-  // Simula verificação de mudanças no servidor
+  // Simula verificaÃ§Ã£o de mudanÃ§as no servidor
   const verificarMudancasServidor = async () => {
-    // Em uma aplicação real, aqui seria uma chamada HTTP para sua API
+    // Em uma aplicaÃ§Ã£o real, aqui seria uma chamada HTTP para sua API
     return new Promise((resolve) => {
       setTimeout(() => {
-        // Retorna os dados atuais para simular que não há mudanças
+        // Retorna os dados atuais para simular que nÃ£o hÃ¡ mudanÃ§as
         resolve(matos);
       }, 500);
     });
   };
 
-  // Função para sincronizar dados manualmente
+  // FunÃ§Ã£o para sincronizar dados manualmente
   const sincronizarDados = async () => {
     if (!conectado) {
-      Alert.alert('Sem conexão', 'Você precisa estar conectado à internet para sincronizar.');
+      Alert.alert('Sem conexÃ£o', 'VocÃª precisa estar conectado Ã  internet para sincronizar.');
       return;
     }
     
@@ -679,7 +695,7 @@ export default function App() {
       Alert.alert('Sucesso', 'Dados sincronizados com sucesso!');
     } catch (erro) {
       Alert.alert('Erro', 'Erro ao sincronizar dados. Tente novamente.');
-      console.log('Erro na sincronização:', erro);
+      console.log('Erro na sincronizaÃ§Ã£o:', erro);
     } finally {
       setSincronizando(false);
     }
@@ -689,13 +705,13 @@ export default function App() {
   const enviarDadosParaServidor = async (dados) => {
     return new Promise((resolve) => {
       setTimeout(() => {
-        console.log('Dados enviados para o servidor:', dados.length, 'vãos');
+        console.log('Dados enviados para o servidor:', dados.length, 'vÃ£os');
         resolve(true);
       }, 1000);
     });
   };
 
-  // Função para limpar todos os dados importados (apenas admin)
+  // FunÃ§Ã£o para limpar todos os dados importados (apenas admin)
   const limparDadosImportados = () => {
     if (!isAdmin()) {
       Alert.alert('Acesso Negado', 'Apenas administradores podem limpar os dados.');
@@ -703,8 +719,8 @@ export default function App() {
     }
 
     Alert.alert(
-      '⚠️ Confirmação',
-      'Esta ação irá remover TODOS os vãos importados e não pode ser desfeita.\n\nDeseja continuar?',
+      'âš ï¸ ConfirmaÃ§Ã£o',
+      'Esta aÃ§Ã£o irÃ¡ remover TODOS os vÃ£os importados e nÃ£o pode ser desfeita.\n\nDeseja continuar?',
       [
         {
           text: 'Cancelar',
@@ -719,19 +735,27 @@ export default function App() {
               setMatos([]);
               await AsyncStorage.removeItem('matos');
               
-              // Atualiza a última sincronização
+              // Tentar limpar na API n8n
+              try {
+                await ApiService.clearData(usuario?.username || 'admin');
+                console.log('âœ… Dados limpos na API n8n');
+              } catch (error) {
+                console.log('âš ï¸ Erro ao limpar dados na API:', error.message);
+              }
+              
+              // Atualiza a Ãºltima sincronizaÃ§Ã£o
               const agora = new Date().toLocaleString('pt-BR');
               setUltimaSincronizacao(agora);
               await AsyncStorage.setItem('ultimaSincronizacao', agora);
               
               Alert.alert(
-                '✅ Sucesso',
+                'âœ… Sucesso',
                 'Todos os dados foram removidos com sucesso!',
                 [{ text: 'OK' }]
               );
             } catch (erro) {
               console.log('Erro ao limpar dados:', erro);
-              Alert.alert('Erro', 'Não foi possível limpar os dados. Tente novamente.');
+              Alert.alert('Erro', 'NÃ£o foi possÃ­vel limpar os dados. Tente novamente.');
             }
           }
         }
@@ -742,9 +766,9 @@ export default function App() {
   const adicionarVaoExemplo = () => {
     const exemplo = {
       id: Date.now(),
-      descricao: 'Corte Vão Principal - Linha A',
+      descricao: 'Corte VÃ£o Principal - Linha A',
       localizacao: 'Setor Norte - KM 15',
-      area: '150m²',
+      area: '150mÂ²',
       dataNecessidade: '2025-02-15',
       status: 'pendente',
       dataInicio: null,
@@ -754,11 +778,19 @@ export default function App() {
     const novosVaos = [exemplo];
     setMatos(novosVaos);
     salvarDados(novosVaos);
+    
+    // Tentar enviar para API n8n
+    try {
+      await ApiService.updateStatus(id, novoStatus, usuario?.username || 'unknown');
+      console.log('âœ… Status enviado para API n8n');
+    } catch (error) {
+      console.log('âš ï¸ Erro ao enviar status para API (mantendo offline):', error.message);
+    }
   };
   
   const adicionarVao = () => {
     if (!novoVao.descricao.trim()) {
-      Alert.alert('Erro', 'Descrição é obrigatória');
+      Alert.alert('Erro', 'DescriÃ§Ã£o Ã© obrigatÃ³ria');
       return;
     }
     
@@ -775,9 +807,18 @@ export default function App() {
     const novosVaos = [...matos, vao];
     setMatos(novosVaos);
     salvarDados(novosVaos);
+    
+    // Tentar enviar para API n8n
+    try {
+      await ApiService.addVao(vao, usuario?.username || 'unknown');
+      console.log('âœ… VÃ£o enviado para API n8n');
+    } catch (error) {
+      console.log('âš ï¸ Erro ao enviar para API (mantendo offline):', error.message);
+    }
+    
     setNovoVao({ descricao: '', localizacao: '', area: '', dataNecessidade: '' });
     setModalVisible(false);
-    Alert.alert('Sucesso', 'Vão adicionado com sucesso!');
+    Alert.alert('Sucesso', 'VÃ£o adicionado com sucesso!');
   };
   
   const alterarStatus = (id, novoStatus) => {
@@ -805,20 +846,20 @@ export default function App() {
       return vao;
     });
     
-    // Enviar notificação sobre mudança de status
+    // Enviar notificaÃ§Ã£o sobre mudanÃ§a de status
     if (vaoAlterado && notificacoesAtivas) {
       let titulo, corpo;
       switch (novoStatus) {
         case 'iniciado':
-          titulo = '🚀 Vão Iniciado';
+          titulo = 'ðŸš€ VÃ£o Iniciado';
           corpo = `Trabalho iniciado em "${vaoAlterado.descricao}"`;
           break;
         case 'concluido':
-          titulo = '✅ Vão Concluído';
+          titulo = 'âœ… VÃ£o ConcluÃ­do';
           corpo = `"${vaoAlterado.descricao}" foi finalizado com sucesso!`;
           break;
         default:
-          titulo = '📋 Status Atualizado';
+          titulo = 'ðŸ“‹ Status Atualizado';
           corpo = `"${vaoAlterado.descricao}" - Status: ${novoStatus}`;
       }
       
@@ -831,6 +872,14 @@ export default function App() {
     
     setMatos(novosVaos);
     salvarDados(novosVaos);
+    
+    // Tentar enviar para API n8n
+    try {
+      await ApiService.updateStatus(id, novoStatus, usuario?.username || 'unknown');
+      console.log('âœ… Status enviado para API n8n');
+    } catch (error) {
+      console.log('âš ï¸ Erro ao enviar status para API (mantendo offline):', error.message);
+    }
   };
   
   const getCorStatus = (status) => {
@@ -847,10 +896,10 @@ export default function App() {
     const dataNecessidade = new Date(vao.dataNecessidade);
     const diasRestantes = Math.ceil((dataNecessidade - hoje) / (1000 * 60 * 60 * 24));
     
-    if (vao.status === 'concluido') return '✅';
-    if (diasRestantes < 0) return '⚠️'; // Atrasado
-    if (diasRestantes <= 7) return '🕐'; // Urgente
-    return '📅'; // Normal
+    if (vao.status === 'concluido') return 'âœ…';
+    if (diasRestantes < 0) return 'âš ï¸'; // Atrasado
+    if (diasRestantes <= 7) return 'ðŸ•'; // Urgente
+    return 'ðŸ“…'; // Normal
   };
   
   const contarStatus = () => {
@@ -860,26 +909,26 @@ export default function App() {
     return { pendentes, iniciados, concluidos };
   };
   
-  // Função para processar datas brasileiras de entrada
+  // FunÃ§Ã£o para processar datas brasileiras de entrada
   const processarDataBrasileira = (dataString) => {
     if (!dataString) return new Date().toISOString().split('T')[0];
     
-    // Remove espaços extras
+    // Remove espaÃ§os extras
     const dataLimpa = dataString.trim();
     
-    // Se já está no formato ISO (YYYY-MM-DD), retorna como está
+    // Se jÃ¡ estÃ¡ no formato ISO (YYYY-MM-DD), retorna como estÃ¡
     if (/^\d{4}-\d{2}-\d{2}$/.test(dataLimpa)) {
       return dataLimpa;
     }
     
-    // Se está no formato brasileiro (DD/MM/YYYY ou DD/MM/YY)
+    // Se estÃ¡ no formato brasileiro (DD/MM/YYYY ou DD/MM/YY)
     if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(dataLimpa)) {
       const [dia, mes, ano] = dataLimpa.split('/');
       const anoCompleto = ano.length === 2 ? `20${ano}` : ano;
       return `${anoCompleto}-${mes.padStart(2, '0')}-${dia.padStart(2, '0')}`;
     }
     
-    // Se está no formato DD-MM-YYYY
+    // Se estÃ¡ no formato DD-MM-YYYY
     if (/^\d{1,2}-\d{1,2}-\d{2,4}$/.test(dataLimpa)) {
       const [dia, mes, ano] = dataLimpa.split('-');
       const anoCompleto = ano.length === 2 ? `20${ano}` : ano;
@@ -896,22 +945,22 @@ export default function App() {
       console.log('Erro ao processar data:', dataLimpa, error);
     }
     
-    // Se não conseguiu processar, retorna data atual
+    // Se nÃ£o conseguiu processar, retorna data atual
     return new Date().toISOString().split('T')[0];
   };
   
-  // Função para formatar data para exibição (formato brasileiro)
+  // FunÃ§Ã£o para formatar data para exibiÃ§Ã£o (formato brasileiro)
   const formatarDataParaExibicao = (dataString) => {
-    if (!dataString) return 'Data não informada';
+    if (!dataString) return 'Data nÃ£o informada';
     
     try {
-      // Se a data está no formato ISO (YYYY-MM-DD)
+      // Se a data estÃ¡ no formato ISO (YYYY-MM-DD)
       if (/^\d{4}-\d{2}-\d{2}$/.test(dataString)) {
         const [ano, mes, dia] = dataString.split('-');
         return `${dia}/${mes}/${ano}`;
       }
       
-      // Se a data já está no formato brasileiro
+      // Se a data jÃ¡ estÃ¡ no formato brasileiro
       if (/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(dataString)) {
         return dataString;
       }
@@ -922,45 +971,45 @@ export default function App() {
         return data.toLocaleDateString('pt-BR');
       }
       
-      return 'Data inválida';
+      return 'Data invÃ¡lida';
     } catch (error) {
       console.log('Erro ao formatar data:', dataString, error);
-      return 'Data inválida';
+      return 'Data invÃ¡lida';
     }
   };
 
-  // Alternar estado das notificações
+  // Alternar estado das notificaÃ§Ãµes
   const toggleNotificacoes = async () => {
     try {
       const novoEstado = !notificacoesAtivas;
       
-      // Salvar preferência
+      // Salvar preferÃªncia
       await AsyncStorage.setItem('notificacoesAtivas', JSON.stringify(novoEstado));
       
       if (novoEstado) {
-        // Reconfigurar notificações se ativadas
+        // Reconfigurar notificaÃ§Ãµes se ativadas
         await configurarNotificacoesPush();
         await enviarNotificacaoLocal(
-          '🔔 Notificações Ativadas',
-          'Você receberá alertas sobre vãos urgentes e atualizações importantes.'
+          'ðŸ”” NotificaÃ§Ãµes Ativadas',
+          'VocÃª receberÃ¡ alertas sobre vÃ£os urgentes e atualizaÃ§Ãµes importantes.'
         );
       }
       
-      // Atualizar estado apenas após sucesso
+      // Atualizar estado apenas apÃ³s sucesso
       setNotificacoesAtivas(novoEstado);
       
       Alert.alert(
-        'Configuração Atualizada',
-        `Notificações ${novoEstado ? 'ativadas' : 'desativadas'} com sucesso.`
+        'ConfiguraÃ§Ã£o Atualizada',
+        `NotificaÃ§Ãµes ${novoEstado ? 'ativadas' : 'desativadas'} com sucesso.`
       );
       
     } catch (error) {
-      console.error('Erro ao alterar notificações:', error);
-      Alert.alert('Erro', 'Não foi possível alterar as configurações de notificação.');
+      console.error('Erro ao alterar notificaÃ§Ãµes:', error);
+      Alert.alert('Erro', 'NÃ£o foi possÃ­vel alterar as configuraÃ§Ãµes de notificaÃ§Ã£o.');
     }
   };
 
-  // Verificar se é admin
+  // Verificar se Ã© admin
   const isAdmin = () => {
     return usuario && usuario.tipo === 'admin';
   };
@@ -978,7 +1027,7 @@ export default function App() {
     );
   }
   
-  // Se não estiver logado, mostrar tela de login
+  // Se nÃ£o estiver logado, mostrar tela de login
   if (!logado) {
     return (
       <SafeAreaView style={styles.loginSafeArea}>
@@ -995,23 +1044,23 @@ export default function App() {
           >
             <View style={styles.loginContentContainer}>
               
-              {/* Header com logo e título */}
+              {/* Header com logo e tÃ­tulo */}
               <View style={styles.loginHeaderSection}>
                 <View style={styles.logoContainer}>
                   <LinearGradient
                     colors={['#4CAF50', '#66BB6A']}
                     style={styles.logoCircle}
                   >
-                    <Text style={styles.logoIcon}>🌿</Text>
+                    <Text style={styles.logoIcon}>ðŸŒ¿</Text>
                   </LinearGradient>
                 </View>
                 
                 <Text style={styles.appTitle}>Corte de Matos</Text>
-                <Text style={styles.appSubtitle}>Sistema Inteligente de Gestão</Text>
+                <Text style={styles.appSubtitle}>Sistema Inteligente de GestÃ£o</Text>
                 <View style={styles.titleUnderline} />
               </View>
               
-              {/* Formulário de login */}
+              {/* FormulÃ¡rio de login */}
               <View style={styles.loginFormCard}>
                 <View style={styles.loginFormHeader}>
                   <Text style={styles.loginFormTitle}>Acesso ao Sistema</Text>
@@ -1020,19 +1069,19 @@ export default function App() {
                 
                 {erroLogin ? (
                   <View style={styles.errorContainer}>
-                    <Text style={styles.errorIcon}>⚠️</Text>
+                    <Text style={styles.errorIcon}>âš ï¸</Text>
                     <Text style={styles.errorText}>{erroLogin}</Text>
                   </View>
                 ) : null}
                 
-                {/* Campo Usuário */}
+                {/* Campo UsuÃ¡rio */}
                 <View style={styles.inputContainer}>
                   <View style={styles.inputIconContainer}>
-                    <Text style={styles.inputIcon}>👤</Text>
+                    <Text style={styles.inputIcon}>ðŸ‘¤</Text>
                   </View>
                   <TextInput
                     style={styles.modernInput}
-                    placeholder="Nome de usuário"
+                    placeholder="Nome de usuÃ¡rio"
                     placeholderTextColor="#9E9E9E"
                     value={username}
                     onChangeText={setUsername}
@@ -1043,7 +1092,7 @@ export default function App() {
                 {/* Campo Senha */}
                 <View style={styles.inputContainer}>
                   <View style={styles.inputIconContainer}>
-                    <Text style={styles.inputIcon}>🔒</Text>
+                    <Text style={styles.inputIcon}>ðŸ”’</Text>
                   </View>
                   <TextInput
                     style={styles.modernInput}
@@ -1055,7 +1104,7 @@ export default function App() {
                   />
                 </View>
                 
-                {/* Botão de Login */}
+                {/* BotÃ£o de Login */}
                 <TouchableOpacity 
                   style={styles.modernLoginButton} 
                   onPress={fazerLogin}
@@ -1066,12 +1115,12 @@ export default function App() {
                     style={styles.loginButtonGradient}
                   >
                     <Text style={styles.modernLoginButtonText}>
-                      {carregando ? '⏳ Entrando...' : '🚀 Entrar'}
+                      {carregando ? 'â³ Entrando...' : 'ðŸš€ Entrar'}
                     </Text>
                   </LinearGradient>
                 </TouchableOpacity>
                 
-                {/* Informações de acesso - SEM SENHAS */}
+                {/* InformaÃ§Ãµes de acesso - SEM SENHAS */}
                 <View style={styles.loginInfoSection}>
                   <View style={styles.divider}>
                     <View style={styles.dividerLine} />
@@ -1081,13 +1130,13 @@ export default function App() {
                   
                   <View style={styles.credentialsContainer}>
                     <View style={styles.credentialItem}>
-                      <Text style={styles.credentialLabel}>👨‍💼 Usuário Operacional:</Text>
-                      <Text style={styles.credentialDescription}>Gerenciar vãos e atualizar status</Text>
+                      <Text style={styles.credentialLabel}>ðŸ‘¨â€ðŸ’¼ UsuÃ¡rio Operacional:</Text>
+                      <Text style={styles.credentialDescription}>Gerenciar vÃ£os e atualizar status</Text>
                     </View>
                     
                     <View style={styles.credentialItem}>
-                      <Text style={styles.credentialLabel}>🛠️ Administrador:</Text>
-                      <Text style={styles.credentialDescription}>Acesso completo e importação de dados</Text>
+                      <Text style={styles.credentialLabel}>ðŸ› ï¸ Administrador:</Text>
+                      <Text style={styles.credentialDescription}>Acesso completo e importaÃ§Ã£o de dados</Text>
                     </View>
                   </View>
                 </View>
@@ -1096,10 +1145,10 @@ export default function App() {
               {/* Footer */}
               <View style={styles.loginFooter}>
                 <Text style={styles.footerText}>
-                  © 2025 Sistema de Controle de Corte de Matos
+                  Â© 2025 Sistema de Controle de Corte de Matos
                 </Text>
                 <Text style={styles.footerSubtext}>
-                  Versão 2.0 • Desenvolvido com ❤️
+                  VersÃ£o 2.0 â€¢ Desenvolvido com â¤ï¸
                 </Text>
               </View>
               
@@ -1110,7 +1159,7 @@ export default function App() {
     );
   }
   
-  // Usuário logado - mostrar interface principal
+  // UsuÃ¡rio logado - mostrar interface principal
   const stats = contarStatus();
   
   return (
@@ -1138,15 +1187,15 @@ export default function App() {
                     style={styles.profileAvatar}
                   >
                     <Text style={styles.profileIcon}>
-                      {usuario.tipo === 'admin' ? '👨‍💼' : '👤'}
+                      {usuario.tipo === 'admin' ? 'ðŸ‘¨â€ðŸ’¼' : 'ðŸ‘¤'}
                     </Text>
                   </LinearGradient>
                   <View style={styles.profileInfo}>
-                    <Text style={styles.welcomeText}>Olá!</Text>
+                    <Text style={styles.welcomeText}>OlÃ¡!</Text>
                     <Text style={styles.usernameText}>{usuario.username}</Text>
                     <View style={styles.roleContainer}>
                       <Text style={styles.roleText}>
-                        {usuario.tipo === 'admin' ? '🛠️ Administrador' : '⚡ Operador'}
+                        {usuario.tipo === 'admin' ? 'ðŸ› ï¸ Administrador' : 'âš¡ Operador'}
                       </Text>
                     </View>
                   </View>
@@ -1158,7 +1207,7 @@ export default function App() {
                   colors={['#F44336', '#E57373']}
                   style={styles.logoutGradient}
                 >
-                  <Text style={styles.logoutIcon}>🚪</Text>
+                  <Text style={styles.logoutIcon}>ðŸšª</Text>
                 </LinearGradient>
               </TouchableOpacity>
             </View>
@@ -1177,13 +1226,13 @@ export default function App() {
                 )}
                 {ultimaSincronizacao && (
                   <Text style={styles.lastSyncText}>
-                    • Sync: {ultimaSincronizacao.split(' ')[1]}
+                    â€¢ Sync: {ultimaSincronizacao.split(' ')[1]}
                   </Text>
                 )}
                 {sincronizacaoAutomaticaAtiva && (
                   <View style={styles.lastAutoSyncContainer}>
-                    <Text style={styles.lastAutoSyncIcon}>🔄</Text>
-                    <Text style={styles.lastAutoSyncText}>Sincronização ativa</Text>
+                    <Text style={styles.lastAutoSyncIcon}>ðŸ”„</Text>
+                    <Text style={styles.lastAutoSyncText}>SincronizaÃ§Ã£o ativa</Text>
                   </View>
                 )}
               </View>
@@ -1198,7 +1247,7 @@ export default function App() {
                   <ActivityIndicator size="small" color="white" />
                 ) : (
                   <>
-                    <Text style={styles.syncIcon}>🔄</Text>
+                    <Text style={styles.syncIcon}>ðŸ”„</Text>
                     <Text style={styles.syncText}>Sync</Text>
                   </>
                 )}
@@ -1206,16 +1255,16 @@ export default function App() {
             </View>
           </LinearGradient>
           
-          {/* Dashboard de Estatísticas */}
+          {/* Dashboard de EstatÃ­sticas */}
           <View style={styles.dashboardContainer}>
-            <Text style={styles.dashboardTitle}>📊 Painel de Controle</Text>
+            <Text style={styles.dashboardTitle}>ðŸ“Š Painel de Controle</Text>
             
-            {/* Indicador de Sincronização Automática */}
+            {/* Indicador de SincronizaÃ§Ã£o AutomÃ¡tica */}
             {sincronizacaoAutomaticaAtiva && (
               <View style={styles.syncStatusIndicator}>
                 <View style={styles.syncStatusDot} />
                 <Text style={styles.syncStatusText}>
-                  Sincronização automática ativa • A cada 30s
+                  SincronizaÃ§Ã£o automÃ¡tica ativa â€¢ A cada 30s
                 </Text>
               </View>
             )}
@@ -1226,7 +1275,7 @@ export default function App() {
                 style={[styles.statCard, styles.pendentesCard]}
               >
                 <View style={styles.statIcon}>
-                  <Text style={styles.statIconText}>⏳</Text>
+                  <Text style={styles.statIconText}>â³</Text>
                 </View>
                 <Text style={styles.statNumber}>{stats.pendentes}</Text>
                 <Text style={styles.statLabel}>Pendentes</Text>
@@ -1237,7 +1286,7 @@ export default function App() {
                 style={[styles.statCard, styles.iniciadosCard]}
               >
                 <View style={styles.statIcon}>
-                  <Text style={styles.statIconText}>⚡</Text>
+                  <Text style={styles.statIconText}>âš¡</Text>
                 </View>
                 <Text style={styles.statNumber}>{stats.iniciados}</Text>
                 <Text style={styles.statLabel}>Em Andamento</Text>
@@ -1248,10 +1297,10 @@ export default function App() {
                 style={[styles.statCard, styles.concluidosCard]}
               >
                 <View style={styles.statIcon}>
-                  <Text style={styles.statIconText}>✅</Text>
+                  <Text style={styles.statIconText}>âœ…</Text>
                 </View>
                 <Text style={styles.statNumber}>{stats.concluidos}</Text>
-                <Text style={styles.statLabel}>Concluídos</Text>
+                <Text style={styles.statLabel}>ConcluÃ­dos</Text>
               </LinearGradient>
             </View>
             
@@ -1267,33 +1316,33 @@ export default function App() {
                 />
               </View>
               <Text style={styles.progressText}>
-                {Math.round(((stats.concluidos / (stats.pendentes + stats.iniciados + stats.concluidos)) * 100) || 0)}% Concluído
+                {Math.round(((stats.concluidos / (stats.pendentes + stats.iniciados + stats.concluidos)) * 100) || 0)}% ConcluÃ­do
               </Text>
             </View>
           </View>
           
-          {/* Painel de Notificações para Usuários */}
+          {/* Painel de NotificaÃ§Ãµes para UsuÃ¡rios */}
           {!isAdmin() && (
             <View style={styles.userNotificationPanel}>
-              <Text style={styles.userNotificationTitle}>🔔 Notificações</Text>
+              <Text style={styles.userNotificationTitle}>ðŸ”” NotificaÃ§Ãµes</Text>
               <TouchableOpacity 
                 style={[styles.userNotificationToggle, {backgroundColor: notificacoesAtivas ? '#4CAF50' : '#9E9E9E'}]}
                 onPress={() => toggleNotificacoes()}
                 activeOpacity={0.8}
               >
                 <Text style={styles.userNotificationToggleText}>
-                  {notificacoesAtivas ? '🔔 Ativadas' : '🔕 Desativadas'}
+                  {notificacoesAtivas ? 'ðŸ”” Ativadas' : 'ðŸ”• Desativadas'}
                 </Text>
                 <Text style={styles.userNotificationToggleSubtext}>
-                  {notificacoesAtivas ? 'Receberá alertas de vãos urgentes' : 'Toque para ativar alertas'}
+                  {notificacoesAtivas ? 'ReceberÃ¡ alertas de vÃ£os urgentes' : 'Toque para ativar alertas'}
                 </Text>
               </TouchableOpacity>
               {notificacoesAtivas && expoPushToken && (
                 <TouchableOpacity 
                   style={styles.userTestNotificationButton}
-                  onPress={() => enviarNotificacaoLocal('🧪 Teste', 'Notificações funcionando!')}
+                  onPress={() => enviarNotificacaoLocal('ðŸ§ª Teste', 'NotificaÃ§Ãµes funcionando!')}
                 >
-                  <Text style={styles.userTestNotificationButtonText}>Testar Notificação</Text>
+                  <Text style={styles.userTestNotificationButtonText}>Testar NotificaÃ§Ã£o</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -1307,7 +1356,7 @@ export default function App() {
                   colors={['#FF6F00', '#FF8F00']}
                   style={styles.adminBadge}
                 >
-                  <Text style={styles.adminBadgeText}>🛠️ ADMIN</Text>
+                  <Text style={styles.adminBadgeText}>ðŸ› ï¸ ADMIN</Text>
                 </LinearGradient>
                 <Text style={styles.adminMenuTitle}>Painel Administrativo</Text>
                 <Text style={styles.adminMenuSubtitle}>Controle total do sistema</Text>
@@ -1324,10 +1373,10 @@ export default function App() {
                     style={styles.adminActionGradient}
                   >
                     <View style={styles.adminActionIcon}>
-                      <Text style={styles.adminActionIconText}>➕</Text>
+                      <Text style={styles.adminActionIconText}>âž•</Text>
                     </View>
                     <Text style={styles.adminActionTitle}>Adicionar</Text>
-                    <Text style={styles.adminActionSubtitle}>Novo Vão</Text>
+                    <Text style={styles.adminActionSubtitle}>Novo VÃ£o</Text>
                   </LinearGradient>
                 </TouchableOpacity>
                 
@@ -1345,7 +1394,7 @@ export default function App() {
                       {importando ? (
                         <ActivityIndicator size="small" color="white" />
                       ) : (
-                        <Text style={styles.adminActionIconText}>📁</Text>
+                        <Text style={styles.adminActionIconText}>ðŸ“</Text>
                       )}
                     </View>
                     <Text style={styles.adminActionTitle}>
@@ -1365,9 +1414,9 @@ export default function App() {
                     style={styles.adminActionGradient}
                   >
                     <View style={styles.adminActionIcon}>
-                      <Text style={styles.adminActionIconText}>📊</Text>
+                      <Text style={styles.adminActionIconText}>ðŸ“Š</Text>
                     </View>
-                    <Text style={styles.adminActionTitle}>Relatório</Text>
+                    <Text style={styles.adminActionTitle}>RelatÃ³rio</Text>
                     <Text style={styles.adminActionSubtitle}>Gerar PDF</Text>
                   </LinearGradient>
                 </TouchableOpacity>
@@ -1382,14 +1431,14 @@ export default function App() {
                     style={styles.adminActionGradient}
                   >
                     <View style={styles.adminActionIcon}>
-                      <Text style={styles.adminActionIconText}>🗑️</Text>
+                      <Text style={styles.adminActionIconText}>ðŸ—‘ï¸</Text>
                     </View>
                     <Text style={styles.adminActionTitle}>Limpar Dados</Text>
                     <Text style={styles.adminActionSubtitle}>Importados</Text>
                   </LinearGradient>
                 </TouchableOpacity>
                 
-                {/* Configurações de Notificação */}
+                {/* ConfiguraÃ§Ãµes de NotificaÃ§Ã£o */}
                 <TouchableOpacity 
                   style={styles.adminActionCard} 
                   onPress={() => toggleNotificacoes()}
@@ -1400,9 +1449,9 @@ export default function App() {
                     style={styles.adminActionGradient}
                   >
                     <View style={styles.adminActionIcon}>
-                      <Text style={styles.adminActionIconText}>🔔</Text>
+                      <Text style={styles.adminActionIconText}>ðŸ””</Text>
                     </View>
-                    <Text style={styles.adminActionTitle}>Notificações</Text>
+                    <Text style={styles.adminActionTitle}>NotificaÃ§Ãµes</Text>
                     <Text style={styles.adminActionSubtitle}>
                       {notificacoesAtivas ? 'Ativadas' : 'Desativadas'}
                     </Text>
@@ -1410,31 +1459,31 @@ export default function App() {
                 </TouchableOpacity>
               </View>
               
-              {/* Status das Notificações */}
+              {/* Status das NotificaÃ§Ãµes */}
               {expoPushToken && (
                 <View style={styles.notificationStatusContainer}>
-                  <Text style={styles.notificationStatusTitle}>🔔 Status das Notificações</Text>
+                  <Text style={styles.notificationStatusTitle}>ðŸ”” Status das NotificaÃ§Ãµes</Text>
                   <Text style={styles.notificationStatusText}>
-                    {notificacoesAtivas ? '✅ Ativas - Você receberá alertas sobre vãos urgentes' : '❌ Desativadas'}
+                    {notificacoesAtivas ? 'âœ… Ativas - VocÃª receberÃ¡ alertas sobre vÃ£os urgentes' : 'âŒ Desativadas'}
                   </Text>
                   {notificacoesAtivas && (
                     <TouchableOpacity 
                       style={styles.testNotificationButton}
-                      onPress={() => enviarNotificacaoLocal('🧪 Teste', 'Notificações funcionando corretamente!')}
+                      onPress={() => enviarNotificacaoLocal('ðŸ§ª Teste', 'NotificaÃ§Ãµes funcionando corretamente!')}
                     >
-                      <Text style={styles.testNotificationButtonText}>Testar Notificação</Text>
+                      <Text style={styles.testNotificationButtonText}>Testar NotificaÃ§Ã£o</Text>
                     </TouchableOpacity>
                   )}
                 </View>
               )}
               
-              {/* Estatísticas Avançadas para Admin */}
+              {/* EstatÃ­sticas AvanÃ§adas para Admin */}
               <View style={styles.adminStatsContainer}>
-                <Text style={styles.adminStatsTitle}>📈 Métricas Avançadas</Text>
+                <Text style={styles.adminStatsTitle}>ðŸ“ˆ MÃ©tricas AvanÃ§adas</Text>
                 <View style={styles.adminStatsRow}>
                   <View style={styles.adminStatItem}>
                     <Text style={styles.adminStatNumber}>{matos.length}</Text>
-                    <Text style={styles.adminStatLabel}>Total de Vãos</Text>
+                    <Text style={styles.adminStatLabel}>Total de VÃ£os</Text>
                   </View>
                   <View style={styles.adminStatItem}>
                     <Text style={[styles.adminStatNumber, { color: '#F44336' }]}>
@@ -1459,11 +1508,11 @@ export default function App() {
             </View>
           )}
           
-          {/* Lista de Vãos */}
+          {/* Lista de VÃ£os */}
           <ScrollView style={styles.lista}>
             {matos
               .filter(vao => {
-                // Admin vê todos os vãos, usuário comum não vê os concluídos
+                // Admin vÃª todos os vÃ£os, usuÃ¡rio comum nÃ£o vÃª os concluÃ­dos
                 return isAdmin() || vao.status !== 'concluido';
               })
               .map((vao) => {
@@ -1480,15 +1529,15 @@ export default function App() {
               if (vao.status !== 'concluido') {
                 if (diasRestantes < 0) {
                   classPrazo = 'atrasado';
-                  indicadorPrazo = '⚠️';
+                  indicadorPrazo = 'âš ï¸';
                   corPrazo = '#F44336';
                 } else if (diasRestantes <= 3) {
                   classPrazo = 'urgente';
-                  indicadorPrazo = '🕐';
+                  indicadorPrazo = 'ðŸ•';
                   corPrazo = '#FF9800';
                 } else if (diasRestantes <= 7) {
                   classPrazo = 'proximoVencimento';
-                  indicadorPrazo = '⏰';
+                  indicadorPrazo = 'â°';
                   corPrazo = '#FFC107';
                 }
               }
@@ -1506,7 +1555,7 @@ export default function App() {
                   baseStyle.push(styles.vaoItemConcluido);
                 }
                 
-                // Estilo baseado no prazo (apenas se não estiver concluído)
+                // Estilo baseado no prazo (apenas se nÃ£o estiver concluÃ­do)
                 if (vao.status !== 'concluido') {
                   if (classPrazo === 'atrasado') {
                     baseStyle.push(styles.vaoItemAtrasado);
@@ -1541,10 +1590,10 @@ export default function App() {
                   </View>
                   
                   <View style={styles.vaoInfoContainer}>
-                    <Text style={styles.vaoInfo}>📍 {vao.localizacao}</Text>
-                    <Text style={styles.vaoInfo}>📏 Área: {vao.area}</Text>
+                    <Text style={styles.vaoInfo}>ðŸ“ {vao.localizacao}</Text>
+                    <Text style={styles.vaoInfo}>ðŸ“ Ãrea: {vao.area}</Text>
                     <Text style={[styles.vaoInfo, styles.vaoDataNecessidade]}>
-                      📅 Prazo: {formatarDataParaExibicao(vao.dataNecessidade)}
+                      ðŸ“… Prazo: {formatarDataParaExibicao(vao.dataNecessidade)}
                       {vao.status !== 'concluido' && classPrazo !== 'normal' && (
                         <Text style={[styles.prazoTexto, 
                           classPrazo === 'atrasado' && styles.prazoAtrasado,
@@ -1553,27 +1602,27 @@ export default function App() {
                         ]}>
                           {classPrazo === 'atrasado' ? ' (ATRASADO)' :
                            classPrazo === 'urgente' ? ' (URGENTE)' :
-                           classPrazo === 'proximoVencimento' ? ' (PRÓXIMO)' : ''}
+                           classPrazo === 'proximoVencimento' ? ' (PRÃ“XIMO)' : ''}
                         </Text>
                       )}
                     </Text>
                     
-                    {/* Informações de controle para Admin */}
+                    {/* InformaÃ§Ãµes de controle para Admin */}
                     {isAdmin() && (
                       <View style={styles.adminControlInfo}>
                         {vao.dataInicio && (
                           <Text style={styles.adminInfoText}>
-                            ▶️ Iniciado em: {vao.dataInicio}
+                            â–¶ï¸ Iniciado em: {vao.dataInicio}
                           </Text>
                         )}
                         {vao.dataConclusao && (
                           <Text style={styles.adminInfoText}>
-                            ✅ Concluído em: {vao.dataConclusao}
+                            âœ… ConcluÃ­do em: {vao.dataConclusao}
                           </Text>
                         )}
                         {vao.atualizadoPor && vao.status !== 'pendente' && (
                           <Text style={styles.adminInfoText}>
-                            👤 Por: {vao.atualizadoPor}
+                            ðŸ‘¤ Por: {vao.atualizadoPor}
                           </Text>
                         )}
                       </View>
@@ -1582,10 +1631,10 @@ export default function App() {
                   
                   <View style={styles.statusContainer}>
                     <Text style={[styles.status, { color: getCorStatus(vao.status) }]}>
-                      ● {vao.status.toUpperCase()}
+                      â— {vao.status.toUpperCase()}
                     </Text>
                     
-                    {/* Mostrar "Atualizado por" apenas para usuários comuns (admin já vê nas informações detalhadas) */}
+                    {/* Mostrar "Atualizado por" apenas para usuÃ¡rios comuns (admin jÃ¡ vÃª nas informaÃ§Ãµes detalhadas) */}
                     {!isAdmin() && vao.atualizadoPor && vao.status !== 'pendente' && (
                       <Text style={styles.updatedByText}>
                         Atualizado por: {vao.atualizadoPor}
@@ -1593,14 +1642,14 @@ export default function App() {
                     )}
                   </View>
                   
-                  {/* Botões de Ação */}
+                  {/* BotÃµes de AÃ§Ã£o */}
                   <View style={styles.actionButtons}>
                     {vao.status === 'pendente' && (
                       <TouchableOpacity 
                         style={[styles.actionBtn, {backgroundColor: '#FF9800'}]}
                         onPress={() => alterarStatus(vao.id, 'iniciado')}
                       >
-                        <Text style={styles.actionBtnText}>▶️ Iniciar</Text>
+                        <Text style={styles.actionBtnText}>â–¶ï¸ Iniciar</Text>
                       </TouchableOpacity>
                     )}
                     
@@ -1609,13 +1658,13 @@ export default function App() {
                         style={[styles.actionBtn, {backgroundColor: '#4CAF50'}]}
                         onPress={() => alterarStatus(vao.id, 'concluido')}
                       >
-                        <Text style={styles.actionBtnText}>✅ Concluir</Text>
+                        <Text style={styles.actionBtnText}>âœ… Concluir</Text>
                       </TouchableOpacity>
                     )}
                     
                     {vao.status === 'concluido' && (
                       <View style={[styles.actionBtn, {backgroundColor: '#4CAF50'}]}>
-                        <Text style={styles.actionBtnText}>✅ Finalizado</Text>
+                        <Text style={styles.actionBtnText}>âœ… Finalizado</Text>
                       </View>
                     )}
                   </View>
@@ -1626,14 +1675,14 @@ export default function App() {
             {matos.length === 0 && (
               <View style={styles.emptyContainer}>
                 <Text style={styles.emptyText}>
-                  🌿 Nenhum vão cadastrado{'\n'}
-                  {isAdmin() ? 'Toque no botão acima para adicionar' : 'Aguarde o administrador adicionar vãos'}
+                  ðŸŒ¿ Nenhum vÃ£o cadastrado{'\n'}
+                  {isAdmin() ? 'Toque no botÃ£o acima para adicionar' : 'Aguarde o administrador adicionar vÃ£os'}
                 </Text>
               </View>
             )}
           </ScrollView>
           
-          {/* Modal Adicionar Vão - só para admin */}
+          {/* Modal Adicionar VÃ£o - sÃ³ para admin */}
           <Modal
             animationType="slide"
             transparent={true}
@@ -1642,25 +1691,25 @@ export default function App() {
           >
             <View style={styles.modalOverlay}>
               <View style={styles.modalContent}>
-                <Text style={styles.modalTitle}>Novo Vão de Corte</Text>
+                <Text style={styles.modalTitle}>Novo VÃ£o de Corte</Text>
                 
                 <TextInput
                   style={styles.input}
-                  placeholder="Descrição do vão"
+                  placeholder="DescriÃ§Ã£o do vÃ£o"
                   value={novoVao.descricao}
                   onChangeText={(text) => setNovoVao({...novoVao, descricao: text})}
                 />
                 
                 <TextInput
                   style={styles.input}
-                  placeholder="Localização"
+                  placeholder="LocalizaÃ§Ã£o"
                   value={novoVao.localizacao}
                   onChangeText={(text) => setNovoVao({...novoVao, localizacao: text})}
                 />
                 
                 <TextInput
                   style={styles.input}
-                  placeholder="Área (ex: 100m²)"
+                  placeholder="Ãrea (ex: 100mÂ²)"
                   value={novoVao.area}
                   onChangeText={(text) => setNovoVao({...novoVao, area: text})}
                 />
@@ -1694,17 +1743,17 @@ export default function App() {
           {/* Footer */}
           <View style={styles.footer}>
             <Text style={styles.footerText}>
-              Corte de Matos v1.1 - {isAdmin() ? `Total: ${matos.length}` : `Visíveis: ${matos.filter(v => v.status !== 'concluido').length}`} vãos
+              Corte de Matos v1.1 - {isAdmin() ? `Total: ${matos.length}` : `VisÃ­veis: ${matos.filter(v => v.status !== 'concluido').length}`} vÃ£os
               {isAdmin() ? ' | Modo Admin' : ''}
             </Text>
           </View>
           
           </ScrollView>
           
-          {/* Notificação de Sincronização */}
+          {/* NotificaÃ§Ã£o de SincronizaÃ§Ã£o */}
           {mostrarNotificacaoSync && (
             <View style={styles.syncNotification}>
-              <Text style={styles.syncNotificationIcon}>🔄</Text>
+              <Text style={styles.syncNotificationIcon}>ðŸ”„</Text>
               <Text style={styles.syncNotificationText}>Sincronizando...</Text>
             </View>
           )}
@@ -2043,7 +2092,7 @@ const styles = StyleSheet.create({
     color: '#666',
     marginTop: 5,
   },
-  // Action Container (Botões de ação)
+  // Action Container (BotÃµes de aÃ§Ã£o)
   actionContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -2067,7 +2116,7 @@ const styles = StyleSheet.create({
     fontSize: 14,
     textAlign: 'center',
   },
-  // Lista de Vãos
+  // Lista de VÃ£os
   lista: {
     flex: 1,
     padding: 10,
@@ -2215,7 +2264,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   
-  // Header Moderno do Usuário
+  // Header Moderno do UsuÃ¡rio
   modernUserHeader: {
     paddingTop: 50,
     paddingBottom: 20,
@@ -2277,7 +2326,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   
-  // Dashboard de Estatísticas
+  // Dashboard de EstatÃ­sticas
   dashboardContainer: {
     backgroundColor: '#ffffff',
     margin: 15,
@@ -2407,7 +2456,7 @@ const styles = StyleSheet.create({
     color: '#666',
   },
   
-  // Grid de Ações do Admin
+  // Grid de AÃ§Ãµes do Admin
   adminActionsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -2456,7 +2505,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   
-  // Estatísticas Avançadas do Admin
+  // EstatÃ­sticas AvanÃ§adas do Admin
   adminStatsContainer: {
     backgroundColor: '#f8f9fa',
     borderRadius: 12,
@@ -2491,7 +2540,7 @@ const styles = StyleSheet.create({
 
   // ===== ESTILOS PARA INDICADORES DE PRAZO =====
   
-  // Estilos dos itens de vão baseados no prazo
+  // Estilos dos itens de vÃ£o baseados no prazo
   vaoItemAtrasado: {
     borderLeftColor: '#F44336',
     borderLeftWidth: 5,
@@ -2520,7 +2569,7 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
   },
 
-  // Container do título do vão
+  // Container do tÃ­tulo do vÃ£o
   vaoTitleContainer: {
     flex: 1,
     flexDirection: 'row',
@@ -2541,12 +2590,12 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // Container das informações do vão
+  // Container das informaÃ§Ãµes do vÃ£o
   vaoInfoContainer: {
     marginBottom: 10,
   },
 
-  // Informações de controle para Admin
+  // InformaÃ§Ãµes de controle para Admin
   adminControlInfo: {
     backgroundColor: '#F8F9FA',
     borderRadius: 8,
@@ -2671,9 +2720,9 @@ const styles = StyleSheet.create({
     marginLeft: 4,
   },
   
-  // ===== ESTILOS PARA SINCRONIZAÇÃO AUTOMÁTICA =====
+  // ===== ESTILOS PARA SINCRONIZAÃ‡ÃƒO AUTOMÃTICA =====
   
-  // Indicador de sincronização automática ativa
+  // Indicador de sincronizaÃ§Ã£o automÃ¡tica ativa
   autoSyncIndicator: {
     position: 'absolute',
     top: 8,
@@ -2686,13 +2735,13 @@ const styles = StyleSheet.create({
     borderColor: '#ffffff',
   },
   
-  // Animação pulsante para sincronização ativa
+  // AnimaÃ§Ã£o pulsante para sincronizaÃ§Ã£o ativa
   syncPulse: {
     backgroundColor: '#4CAF50',
     opacity: 0.7,
   },
   
-  // Status de sincronização no dashboard
+  // Status de sincronizaÃ§Ã£o no dashboard
   syncStatusIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2717,7 +2766,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   
-  // Badge de sincronização em tempo real
+  // Badge de sincronizaÃ§Ã£o em tempo real
   realTimeBadge: {
     backgroundColor: 'rgba(76, 175, 80, 0.2)',
     paddingHorizontal: 6,
@@ -2733,7 +2782,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   
-  // Indicador de última sincronização automática
+  // Indicador de Ãºltima sincronizaÃ§Ã£o automÃ¡tica
   lastAutoSyncContainer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -2752,7 +2801,7 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
   },
   
-  // Notification de sincronização
+  // Notification de sincronizaÃ§Ã£o
   syncNotification: {
     position: 'absolute',
     top: 100,
@@ -2783,7 +2832,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   
-  // Overlay de sincronização
+  // Overlay de sincronizaÃ§Ã£o
   syncOverlay: {
     position: 'absolute',
     top: 0,
@@ -2820,9 +2869,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   
-  // ===== ESTILOS PARA NOTIFICAÇÕES =====
+  // ===== ESTILOS PARA NOTIFICAÃ‡Ã•ES =====
   
-  // Estilos para usuários comuns
+  // Estilos para usuÃ¡rios comuns
   userNotificationPanel: {
     backgroundColor: '#ffffff',
     margin: 15,
@@ -2924,3 +2973,5 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
 });
+
+

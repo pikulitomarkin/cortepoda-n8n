@@ -1,4 +1,4 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
+﻿import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Network from 'expo-network';
 
 const STORAGE_KEYS = {
@@ -278,3 +278,4 @@ export const SyncService = {
     return change;
   }
 };
+
